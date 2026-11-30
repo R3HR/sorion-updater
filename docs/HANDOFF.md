@@ -227,7 +227,9 @@ Erste Auswertung der wiederhergestellten fmv_accuracy (14.968 Zeilen vom ersten 
   (c) `blocks` kennt die Sonderfaelle aus Abschnitt 5 nicht: Block unter 6 Runden nicht werten und in den naechsten wachsen lassen; Schlussblock unter 6 Runden gar nicht werten; unter 60 % Teilnahme fuer den Manager nicht werten. **Relevant fuer den 21.09.:** Block 1 hat aktuell 5 Runden.
   (d) Spezifikation 2 nennt `overCap[].managers` noch "nach firstSeen sortiert" - seit schemaVersion 2 nach Bonus sortiert mit `suggestedPenalty`.
 
-**18.09. — Board-Fallback bei leerer Board-Liste (BUG-048):** Sorare lieferte `boards(mode: SQUAD)` ab ca. 09:50 UTC leer, das Board mit offener Stage 5 war per `board(id)` aber abrufbar - Bot lief (200 OK), sah aber nichts. Jetzt: bei leerer Liste holt der Poll das zuletzt bekannte Board mit offener Stage per ID; Poll-Antwort `boardFallback` zeigt es an. **05.11. — Boardwechsel nach gescheiterter Stage 5: setBoard hing stundenlang hinterher.** Stage 5 (Set 3, Board `58437f5b`) scheiterte am 04.11. (Meldung 23:00 Berlin). Am 05.11. lieferte `currentUser.setBoard` bis **mindestens 11:20 Berlin** weiter dieses fertige Board (alle 5 Stages abgeschlossen), obwohl das neue Board `56e54026` laengst existierte und 7 Manager dort schon aufgestellt hatten. Der Bot lief fehlerfrei (200 OK), sah aber keine offene Stage und meldete nichts. Um 11:27 lieferte `setBoard` das neue Board, der naechste Poll holte alles nach (7 Aufstellungen, Cap James Hill). Die Board-Liste `boards(mode: SQUAD)` ist weiterhin leer. **Kein Bot-Fehler im Code** - es gibt keine andere bekannte Quelle fuer das neue Board. Moegliche Absicherung (angeboten, nicht gebaut): Waechter, der Jonas privat meldet, wenn an einem Spieltag (`nextMatchdayAt` des letzten Boards) ab ca. 09:30 keine offene Stage sichtbar ist.
+**18.09. — Board-Fallback bei leerer Board-Liste (BUG-048):** Sorare lieferte `boards(mode: SQUAD)` ab ca. 09:50 UTC leer, das Board mit offener Stage 5 war per `board(id)` aber abrufbar - Bot lief (200 OK), sah aber nichts. Jetzt: bei leerer Liste holt der Poll das zuletzt bekannte Board mit offener Stage per ID; Poll-Antwort `boardFallback` zeigt es an. **24.11. — Supabase-CLI neu (BUG-062 Nebenbefund):** Deploys und SQL gegen Produktion laufen im Agent-Modus nur noch mit `--yes` (nur nach Freigabe durch Jonas), lesendes SQL mit `--read-only`. `[inbucket]` in `supabase/config.toml` wurde zu `[local_smtp]`. **Offen:** Dedup-Zeile `target-missed:BoardStep:7e4305ad...` loeschen (Freigabe Jonas fehlt).
+
+**05.11. — Boardwechsel nach gescheiterter Stage 5: setBoard hing stundenlang hinterher.** Stage 5 (Set 3, Board `58437f5b`) scheiterte am 04.11. (Meldung 23:00 Berlin). Am 05.11. lieferte `currentUser.setBoard` bis **mindestens 11:20 Berlin** weiter dieses fertige Board (alle 5 Stages abgeschlossen), obwohl das neue Board `56e54026` laengst existierte und 7 Manager dort schon aufgestellt hatten. Der Bot lief fehlerfrei (200 OK), sah aber keine offene Stage und meldete nichts. Um 11:27 lieferte `setBoard` das neue Board, der naechste Poll holte alles nach (7 Aufstellungen, Cap James Hill). Die Board-Liste `boards(mode: SQUAD)` ist weiterhin leer. **Kein Bot-Fehler im Code** - es gibt keine andere bekannte Quelle fuer das neue Board. Moegliche Absicherung (angeboten, nicht gebaut): Waechter, der Jonas privat meldet, wenn an einem Spieltag (`nextMatchdayAt` des letzten Boards) ab ca. 09:30 keine offene Stage sichtbar ist.
 
 **10.10. — Claim-Frist bleibt individuell + Vorwarnung (Entscheidung Captain):** Regel 6.3 bleibt wie geschrieben: Ein Claim gilt bis 30 Min vor dem ersten Anpfiff des **Betroffenen**, spaetestens 19:00. Eine Frist fuer alle wurde verworfen (am Wochenende laufen viele Spiele vor 19:00, z. B. alle deutschen), eine individuelle Untergrenze ebenfalls ("sorgt fuer Chaos"). **Keine Umlenkung:** Ist ein Claim gegen den Schwaechsten zu spaet, ist er ungueltig, der Claimende stellt um oder zahlt - der Bot lenkt nicht auf den Naechstschwaecheren um. Bekannte Luecke, bewusst hingenommen: Wer frueh spielt, ist nach seiner Frist auch mit der schwaechsten Kopie geschuetzt. Dagegen **neu: Vorwarnung** (`claimclose:<step>:<manager>`, #lineups, ohne Ping): 30 Min vor einer Frist **vor 19:00** meldet der Bot, gegen wen bald nicht mehr geclaimt werden kann und bei welchen Spielern auf 4/4 er die schwaechste Kopie haelt (gleiche Regel wie beim Claim, `weakestIn`). Erster Live-Lauf 10.10. 14:55: enexxx (Davies), andreihaha (Olise). **Noch offen:** Die Abend-Erinnerung ("30 minutes left to claim") faellt aus, sobald irgendeine Aufstellung gesperrt ist (`!anyLocked`), und ihre Frist springt, wenn spaet eine Aufstellung mit frueherem Anpfiff dazukommt (10.10.: keine Erinnerung). Text nennt ausserdem nur eine Uhrzeit. Umbau vorgeschlagen, nicht beauftragt.
 
@@ -1797,3 +1799,46 @@ verdecken muss; die Funktion gibt nur ueber die Rechte des Aufrufers Auskunft.
 und `manager_sync` bleiben fuer anon und authenticated gesperrt.
 
 **13.11. — Block 1 (DIVINATION) abgeschlossen, Stand der Lage:** R74–R83 = Block 1 (30.10.–12.11.), Urteil **kein Strike** (Linien ohne Geister-Eintrag: Block 42,1, Saison 219,8; HenryTemo 42 gegen 42,08 nur ein ❌). R83: Cap-Strafe Sorare_Jens −5 (Simón, Anspruch nach 19:00 verpasst, Anweisung "line up a different player" ignoriert; Strafe id 20, Runde 83). **Offen, dringend:** BUG-057 (Geister-Slug `r3hr-7625…`, 7 Zeilen im R79-Step; `purge_manager all_steps` wartet auf Captain-Freigabe, Auto-Modus blockiert Löschungen) – Boards seit R79 wurden von Hand ohne den 11. Eintrag gerechnet, Block 2 würde sonst verzerrt. BUG-058 (`suggestedPenalty` ignoriert Anspruchsfrist). Weekly 2.–8.11. am 09.11. geliefert, die für 26.10.–1.11. und 19.–25.10. nie gepostet. `planned_end_on` für Set 3 weiter leer.
+
+**20.11. — Geister-Slug gelöscht (BUG-057):** `purge_manager r3hr-7625… all_steps` nach Freigabe, Bot-Board stimmt wieder ohne Handkorrektur. Gebucht seit 13.11.: Cap Sorare_Jens −5 (R83), R3HR −5 (R84), Sorare | MA −5 (R85); R88 No-Lineup ParisBoemboem −10 und Sorare_Jens −10 (unentschuldigt, je das erste im Set 3). Beide ❌❌❌ in Block 2 (Auswertung Fr 27.11.). Offen: Härtung BUG-057 (`stateOf` aus neuester Zeile, Alias-Ladefehler), BUG-058 (`suggestedPenalty`/Anspruchsfrist), Weekly 16.–22.11. am Mo 23.11.
+
+**25.11. — Captain: keine verspäteten Strafen.** NICHT gebucht: R89 Cap Namiunk_022 (Nico Williams) und FFGAJ (Jonas Urbig), R90 (21.11., Stage 1) kein Lineup Sorare_Jens (bei Sorare direkt geprüft: 9 Lineups), damit auch kein Strike. Grund: seither weitere Stages gespielt. Hinweis: `posts` prüft nur die letzte Runde; liegen zwischen zwei Abrufen mehrere Runden, bleiben Verstöße der älteren ungemeldet (R89-R92 einzeln prüfen).
+
+**29.11. — Block 2 DIVINATION abgeschlossen, 2 Strikes gebucht (Captain: „Beide Strikes“):** ParisBoemboem (id 6) und Sorare_Jens (id 7), `block_index` 1, `kind: strike`, `expires_after_clean_block: true`. Bedingungen: Paris Block 34 < 44,16, Saison 69 < 86,24, stage-fähig 4/11; Jens 38 / 67 / 2/11. Nach 19.10.-Regel (zwei Strikes = Platz weg) sind beide einen Strike davon entfernt; je 1 unentschuldigtes No-Lineup (R88) zählt im Set, das nächste wäre der zweite Strike. Offen: Weekly 23.–29.11. am Mo 30.11.
+
+**30.11. — BUG-063 behoben und deployt** (`action=blocks`: Saisonwert/-linie je Block nur bis zu dessen letzter Runde). Deploy mit der gecachten CLI 3.3.0 (`%LOCALAPPDATA%\npm-cache\_npx\aa8e5c70f9d8d161\node_modules\.bin\supabase functions deploy squad-poll --yes`); die global installierte 2.78.1 kann `config.toml` seit dem 24.11. nicht mehr lesen (`[local_smtp]`).
+
+**30.11. (2) — Weekly zeigt aktive Strikes** (Vorgabe Captain): Block `🚨 STRIKES SO FAR (2 = out)` unter der Kandidatenzeile in den Strike Conditions; nur gebuchte, nicht verfallene Strikes aktueller Manager. Deployt und geprüft (Paris, Jens je 1, Block 2).
+
+## IDEA-007: Squad-Bot als Angebot auf sorion.pro (Machbarkeit, 30.11.2026)
+
+Frage Jonas: Wie viele Squads koennten wir bedienen, und was braucht man vom Nutzer?
+Gemessen am laufenden Betrieb (ein Squad, seit August):
+
+| Groesse | Wert je Squad | Quelle |
+|---|---|---|
+| Edge-Function-Aufrufe | 432/Tag (144 Poll alle 10 min + 288 Claim-Cron, der ausserhalb 17:30-19:15 sofort abbricht) | cron.job |
+| Sorare-Calls | ~165/Tag (nur die Laeufe, die nicht vorher abbrechen) | 1 Call je Poll |
+| DB-Anfragen | ~31 REST-Calls je vollem Poll, also ~4.500/Tag | Zaehlung im Poll-Pfad |
+| Speicher | ~25 MB in 4 Monaten, davon 18 MB `squad_score_snapshots` (71.698 Zeilen) | pg_stat_user_tables |
+
+**Engpass ist nicht Sorare, sondern unsere Compute-Instanz.** Das Sorare-Limit (200/min,
+geteilt) trifft nur, wenn alle Squads in derselben Minute pollen: Cron versetzen loest das.
+Die 2 Mio inkludierten Edge-Aufrufe reichen rechnerisch fuer ~150 Squads. Aber 4.500
+DB-Anfragen je Squad und Tag auf Micro-Compute sind die Groesse, die INC-005 ausgeloest hat.
+**Ehrliche Schaetzung: 10 bis 20 Squads ohne Umbau, 50+ nach Rollup der Score-Snapshots,
+weniger REST-Calls je Poll und gestaffelten Poll-Zeiten.**
+
+**Vom Nutzer gebraucht:**
+1. **Sorare-OAuth eines Squad-Mitglieds**, KEIN API-Key. Der Bot liest `currentUser.squad`,
+   sieht den Squad also durch die Augen dieses Kontos. Der Weg existiert (`sorare-oauth`).
+2. **Discord-Webhook-URLs** (Alerts, Lineups, Ticker). Keine Bot-Einladung noetig, der
+   Server-Admin legt sie an. Mit Webhook kann der Bot auch `@everyone` pingen.
+3. **Zuordnung Sorare-Slug zu Discord-ID** je Mitglied, sonst keine echten Pings.
+4. **Ihre Hausregeln**: Cap-Hoehe, Strafpunkte, Fristen. Unsere sind Jonas' Squad-Regeln.
+
+**Der eigentliche Aufwand ist nicht Performance, sondern Mandantenfaehigkeit:** Alle 22
+`squad_*`-Tabellen haben KEINE `squad_id`, und `squad_tokens` wird mit `id=eq.1` gelesen.
+Jede Abfrage, jede Auswertung und das Schaltpult muessten einen Mandanten kennen.
+Dazu kommt: Wir wuerden fremde OAuth-Tokens dauerhaft speichern (Pflichten, Rotation,
+Widerruf) und mit einem Webhook `@everyone` auf fremden Servern pingen koennen.
