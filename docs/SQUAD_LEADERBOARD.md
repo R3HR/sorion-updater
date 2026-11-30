@@ -243,6 +243,40 @@ also immer die Runde eintragen.
 
 ---
 
+## 6.7 Schaltpult fuer Benachrichtigungen (ab 30.11.2026)
+
+`railway run -s "Updater Limited" node tools/squad-notify.mjs` zeigt alle Kanaele des
+Bots und schaltet sie einzeln ab: dauerhaft, bis Mitternacht oder nur fuer die laufende
+Runde. Kein Deploy noetig, der Bot liest `squad_notify_switches` bei jedem Lauf.
+
+| Kanal | Was verstummt |
+|---|---|
+| `cap` | Tauschanweisungen, "4/4 belegt", Claim-Fristen |
+| `cap_gk` | nur Torhueter: sie zaehlen dann nicht gegen den Cap |
+| `lineup` | "X has set their line-up" |
+| `reminder` | Abend-Erinnerung vor Claim-Schluss |
+| `ticker` | Live-Ticker |
+| `target` | Ziel erreicht/verpasst |
+| `no_lineups_today` | Sonderfall, siehe unten |
+
+Ohne Rueckfragen: `--list`, `--aus cap --runde --grund "nur 1 Spiel"`, `--an cap`.
+Zeitraeume: `--runde` (nur dieser BoardStep), `--heute` (bis Mitternacht Berlin),
+ohne beides dauerhaft. Fehlt ein Eintrag, ist der Kanal AN: ein vergessener Schalter
+darf den Bot nie still machen.
+
+**"Spieltag findet statt" auf NEIN** (`no_lineups_today` aus) ist der Fall "heute stellen
+wir nicht auf": Der Bot schreibt EINE `@everyone`-Ansage in den Lineup-Kanal
+("No line-ups today", mit dem eingegebenen Grund) und haelt danach Cap-, Lineup- und
+Erinnerungsmeldungen zurueck. Ticker und Zielmeldung laufen weiter, damit eine doch
+noch gewertete Runde nicht unbemerkt bleibt.
+
+**Abgrenzung zu 6.6:** Der Schalter macht den Bot STILL, das Override aus 6.6 hebt die
+REGEL auf. Wer den Cap aussetzt, nimmt das Override (dann entfallen auch die Strafen am
+Rundenende). Wer nur den Laerm nicht will, die Regel aber behalten moechte, nimmt den
+Schalter. Beides gleichzeitig ist unnoetig.
+
+---
+
 ## 7. Durchschnitte (Ø)
 
 ### 7.1 Saison-Ø
