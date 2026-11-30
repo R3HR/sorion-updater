@@ -1,8 +1,12 @@
 # Handpicked Leaderboard — vollständige Spezifikation
 
-> **Quelle:** Jonas (Captain), 24.08.2026, nach Runde 21. **Maßgeblich** für alle
-> Squad-Regeln. Bei Widersprüchen zu älteren Notizen in HANDOFF.md gilt dieses Dokument.
-> Umsetzung im Bot: Edge Function `squad-poll` (siehe HANDOFF.md → Squad-Manager).
+> **Quelle:** Jonas (Captain), 24.08.2026, nach Runde 21; **fortgeschrieben bis 24.09.2026**.
+> **Maßgeblich** für alle Squad-Regeln. Bei Widersprüchen zu älteren Notizen in HANDOFF.md
+> gilt dieses Dokument. Umsetzung im Bot: Edge Function `squad-poll` (siehe HANDOFF.md → Squad-Manager).
+>
+> **Neu seit dem 24.08.:** Kapitel 15 (Sets), 16 (Blöcke und Strikes) und 17 (aktuelle
+> Discord-Formate). Kapitel 18 führt alle Änderungen mit Datum. Die Kapitel 1–13 gelten
+> unverändert weiter; Kapitel 14 ist historisch (Set 1 ist beendet).
 
 ---
 
@@ -181,6 +185,10 @@ hat Vorrang (Ausgleichsmechanik — der Schlechtere darf behalten).
 >   **mindestens 30 Minuten vor dessen Anpfiff** stehen (Beispiel B der Ansage:
 >   Betroffener spielt 18:30 → Claim bis 18:00, obwohl der Spieler selbst erst 04:30 spielt).
 > - Cap-Strafe ab 24.08.: **-5** statt -2.
+> - **Bestaetigt 10.10.2026 (Captain):** Die Frist bleibt individuell. Ist ein Claim gegen
+>   den Schwaechsten zu spaet, ist er ungueltig - **keine Umlenkung** auf den Naechstschwaecheren.
+>   Endet die Frist gegen einen Manager vor 19:00, warnt der Bot 30 Minuten vorher in #lineups,
+>   welche seiner Kopien danach nicht mehr geclaimt werden koennen.
 
 *Altes Verfahren (bis 23.08.):*
 - Post im Kanal **#Lineup** mit **@-Mention** des Managers, der tauschen muss
@@ -218,6 +226,20 @@ unspielbar ist:
 
 Im Post erscheint dann `ℹ️ Player cap suspended for this round` bzw.
 `… for goalkeepers this round`.
+
+**So wird ausgesetzt (Verfahren, erprobt 30.11.2026):** Eine Zeile in `squad_overrides`
+mit der `step_id` der laufenden Runde. Fuer eine KOMPLETTE Aussetzung
+`kind='cap', value='99'` statt vier `position_exempt`-Zeilen: Der Wert ersetzt in allen
+drei Code-Pfaden von `squad-poll` die Konstante CAP (Live-Meldungen, `overview`,
+Strafen-Pfad), und weil niemand 99 Kopien hat, entfaellt auch die Meldung
+"X / X managers, no longer available". Ohne `step_id` gilt ein Override DAUERHAFT,
+also immer die Runde eintragen.
+
+> **Praezedenzfall R… (30.11.2026):** Nur EIN Spiel im Slate. Captain setzt den Cap fuer
+> diesen Tag komplett aus (`squad_overrides` id 2, Step `BoardStep:3c664f4a`). Stand bei
+> der Aussetzung: 4 Manager aufgestellt, Leandro Cabrera bereits 4x. Ohne Aussetzung
+> waere sofort die Limit-Meldung und beim fuenften Aufsteller eine Tauschanweisung
+> rausgegangen. Reiht sich ein neben R16 (nur 2 Spiele, komplett) und R19 (nur GK).
 
 ---
 
@@ -277,6 +299,10 @@ Code-Block (Triple-Backticks). Trennlinie = 36× `━`. Keine Farben, keine Mark
 des 90-Punkte-Status.
 
 ### 10.1 Gesamt-Leaderboard → Kanal *Leaderboard*
+
+> Der Aufbau unten ist der Stand vom 24.08. Das heutige Leaderboard trägt zusätzlich
+> die drei Bedingungs-Kästchen und die Blockzeilen — siehe **17.1**.
+
 ```
 🏆 HANDPICKED LEADERBOARD
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -314,6 +340,10 @@ Last Update: 24.08.2026
 - Trennlinie **vor** „Last Update"
 
 ### 10.2 „Last Stage"-Post → Kanal *General Chat*
+
+> Zwei Abweichungen im heutigen Format: Sterne stehen **nur hinter dem Doppelpunkt**,
+> und gebuchte Strafen stehen als eigene Zeile darunter — siehe **17.2**.
+
 ```
 🏅 LAST STAGE
 🥇 FFGAJ          474,10 PKT  +10
@@ -417,9 +447,136 @@ MaisonPanda 275,35 · McBeast 242,71. Zyklus 5, Stage 5. Alle 10 haben aufgestel
 
 ## 14. Kontext, den der Bot kennen sollte
 
+> **Historisch.** Set 1 endete am 07.09.2026, die 90-Punkte-Schwelle war an dieses Set
+> gebunden. Der laufende Stand steht in Kapitel 15.
+
+
 - Der Set läuft bis **07.09.2026**. Danach beginnt ein neues Set **um echtes Geld**.
 - Öffentlich angekündigt: Wer bis **06.09.** keine **90 Leaderboard-Punkte** hat,
   verliert seinen Platz im Squad. Der Bot führt diesen Status **nur intern** mit —
   im Discord-Post erscheint **keine** Markierung.
 - Angekündigte Regeln werden **nie rückwirkend verschärft oder gelockert**. Änderungen
   gelten ab Ankündigung, in der Regel ab dem folgenden Montag.
+
+---
+
+## 15. Sets
+
+Ein **Set** ist der Wertungszeitraum des Leaderboards — **nicht** ein Sorare-Board.
+Sorare ersetzt das Board, sobald alle fünf Stages gewonnen sind; in Set 1 geschah das
+dreimal mitten im Set. Ein Boardwechsel legt deshalb **nie** ein Set an.
+
+| Set | Name | Zeitraum | Block-Anker (Montag) |
+|---|---|---|---|
+| 1 | Set 1 | 21.07.–07.09.2026 | 20.07.2026 |
+| 2 | Hyperglitch | seit 08.09.2026, geplantes Ende 29.10.2026 | 07.09.2026 |
+
+- **Punkte und Ø starten mit jedem Set bei null.** Der Endstand des Vorsets bleibt
+  erhalten und wird nur noch an zwei Stellen benutzt: als Saisonwert im ersten Block
+  (16.2) und als Begründung eines übernommenen Strikes (16.4).
+- **Rundennummern:** `round_no` läuft global durch (Strafen, Historie und Dedup-Schlüssel
+  hängen daran), `set_round_no` zählt zusätzlich je Set ab 1.
+- Sets werden **ausschließlich vom Captain** geöffnet und geschlossen (`action=set_admin`).
+  `planned_end_on` begrenzt nur den letzten Block, `ended_on` schließt das Set wirklich ab.
+  Ein geschlossenes Set erzeugt keine Strike-Vorschläge mehr.
+
+---
+
+## 16. Blöcke und Strikes
+
+### 16.1 Blöcke
+Ein **Block** umfasst **14 Tage**, gerechnet ab dem Montag vor dem Set-Start
+(`set_start_monday`). Block 1 von Hyperglitch lief vom **07.09. bis 20.09.2026**,
+ausgewertet wird am Montag danach. Der letzte Block eines Sets endet mit dem Set,
+nicht mit dem 14-Tage-Raster.
+
+### 16.2 Die drei Bedingungen
+Ein Strike entsteht **nur, wenn alle drei** Bedingungen in demselben Block reißen.
+Jede wird einzeln ausgewiesen (Wert, Linie, Abstand), damit ein Strike gegenüber dem
+Betroffenen belegbar ist.
+
+| # | Bedingung | Linie |
+|---|---|---|
+| 1 | **Blockpunkte** unter der Linie | 80 % des Punkte-Ø aller Manager in diesem Block |
+| 2 | **Saisonwert** unter der Linie | 80 % des entsprechenden Ø |
+| 3 | **Stage-fähig** in weniger als der Hälfte der Blockrunden | halbe Rundenzahl, aufgerundet |
+
+- **Stage-fähig** heißt: der eigene Score erreicht rechnerisch ein Drittel des
+  Stage-Ziels dieser Runde.
+- Benötigte stage-fähige Runden = aufgerundete Hälfte: 7 Runden → 4, 9 → 5, 12 → 6.
+- **Saisonwert im ERSTEN Block eines Sets** (Entscheidung Captain, 16.09.2026):
+  **Blockpunkte + Endstand des Vorsets**, verglichen mit 80 % des Mittels derselben
+  Summe. Grund: Im ersten Block wäre der laufende Saisonstand mit dem Blockstand
+  identisch — Bedingung 2 wäre eine Kopie von Bedingung 1 und damit wirkungslos.
+  Gleichzeitig soll die Leistung aus dem Vorset weiterzählen.
+  **Ab Block 2 fällt das Vorset heraus**, dann zählt allein die laufende Set-Tabelle.
+- Ein Manager **ohne Eintrag im Vorset** (Neuzugang) reißt Bedingung 2 nicht.
+
+### 16.3 Wer bucht
+Der Bot **schlägt vor** (`proposedStrikes`) und bucht nie von allein — wie bei Strafen
+entscheidet ausschließlich der Captain (`action=strikes, op=add`).
+
+### 16.4 Strike-Konto
+- `block_index` = der Block, in dem der Strike **erworben** wurde. **−1 = Übertrag aus
+  dem Vorset**, aktiv ab Block 0.
+- Ein Strike mit `expires_after_clean_block` verfällt nach einem **später** abgeschlossenen
+  sauberen Block. Er wird nicht von seinem eigenen Erwerbsblock getilgt, und jeder Strike
+  wird genau **einmal** aufgenommen — ein verfallener lebt nicht wieder auf.
+- Offener Stand: **enexxx** trägt eine Bewährung aus Set 1 (116 Punkte gegen eine Linie
+  von 133,8 = 80 % vom Punkte-Ø 167,3). Sie ist die einzige Eintragung und ändert sich nicht.
+- **Block 1 von Hyperglitch endete ohne Strike.**
+
+---
+
+## 17. Discord-Ausgaben — aktueller Stand
+
+Ergänzt Kapitel 10. Weiterhin gilt: englische Texte, Dezimalkomma, Code-Block,
+Trennlinie 36× `━`.
+
+### 17.1 Leaderboard
+Zusätzlich zu 10.1 trägt der Kopf die Legende der drei Bedingungen und jede Zeile die
+drei Kästchen (`✅` erfüllt, `❌` gerissen), dazu unter der Trennlinie:
+
+```
+🎯 Block Ø: 67,0 pts · 80% line: 53,6
+🗓️ Block 1 ends 20.09. — evaluated Mon 21.09.
+📊 Squad Ø: 1229,33 PKT
+```
+
+`Last Update` trägt das **Datum des Posts** (Klarstellung Captain 27.09.2026; so auch im
+Beispiel in 10.1: Runde 21 vom 23.08., Last Update 24.08.). Der Spieltag steht im Last-Stage-Post
+nicht, er ist nur für Rundenzuordnung und Weekly maßgeblich.
+
+### 17.2 Last Stage
+- Die Sterne stehen **nur einmal, hinter dem Doppelpunkt**:
+  `Stage Cleared: ⭐⭐ (Stage 2 — 1157,64 / 980)`
+- Jede gebuchte Strafe dieser Runde bekommt eine eigene Zeile darunter, z. B.
+  `⚠️ Cap penalty: MaisonPanda -5 — 5th Lamine Yamal, swap instruction (13:20, deadline 15:30) not followed`
+
+### 17.3 Weekly
+Unter „Rounds this week" folgt ein eigener Code-Block mit den Strike-Bedingungen:
+Wert und Abstand zur Linie je Bedingung, darunter eine `⚖️`-Zeile mit den aktuellen
+Strike-Kandidaten. An einem Blockende-Montag ist dieser Teil das **endgültige Urteil**
+für den Block.
+
+---
+
+## 18. Änderungen seit dem 24.08.2026
+
+| Datum | Änderung |
+|---|---|
+| 08.09.2026 | **Sets** als eigenes Konzept (Kapitel 15). Set 2 „Hyperglitch" startet bei null; ein Boardwechsel legt kein Set an. |
+| 08.09.2026 | **Strikes** liegen in der Datenbank statt in einem Aufrufparameter; Tauschanweisungen werden protokolliert und sind die Grundlage jeder Cap-Strafe. |
+| 10.09.2026 | `block_index = −1` als Übertrag aus dem Vorset; jeder Strike wird genau einmal aufgenommen (16.4). |
+| 11.09.2026 | `planned_end_on` begrenzt den letzten Block eines Sets. |
+| 16.09.2026 | **Saisonwert im ersten Block = Blockpunkte + Endstand des Vorsets**, ab Block 2 nur noch das laufende Set (16.2). |
+| 16.09.2026 | Jede Bedingung weist zusätzlich den **Abstand zur Linie** aus, Bedingung 3 dazu die benötigte Rundenzahl. |
+| 19.09.2026 | **Strike Conditions** sind Teil der Wochennachricht (17.3); Sterne im Last-Stage-Post nur noch hinter dem Doppelpunkt (17.2). |
+| 20.09.2026 | **Gebuchte Strafen erscheinen in der Tagesnachricht** (17.2). Erster Fall: MaisonPanda −5, fünfter Lamine Yamal in Runde 43. |
+| 27.09.2026 | `Last Update` im Leaderboard = Datum des Posts, nicht der Spieltag (17.1). |
+| 04.10.2026 | Entscheidung Captain + Co-Captain: **2× unentschuldigt kein Lineup in einem Block = Strike** (präzisiert 19.10.: gezählt wird je **Set**, siehe unten) (eigene Art `missed_lineups`, zusätzlich zum Bedingungs-Strike). Erster Fall: MaisonPanda, Block 2 (02.10. und 04.10.). Reißt er zusätzlich alle drei Bedingungen, sind es 2 Strikes. Die Punkte bleiben unangetastet. |
+| 05.10.2026 | MaisonPanda nach dem 3. unentschuldigten Fehlen entfernt, **HenryTemo übernimmt den Platz** (7.3). Umsetzung: Leaderboard-Punkte gehen über (96), Ø startet bei null; Spalte 1 und 3 nur eigene Runden; Spalte 2 = Punkte des Vorgängers + eigene. Die Runde mit unbesetztem Platz (R55) zählt für den Platz nicht und nicht in die Durchschnitte der Linien. Strikes und Cap-Verstöße bleiben beim Vorgänger. Tabelle `squad_successions`. |
+| 19.10.2026 | Klarstellung Captain: Fehlzeiten zählen je **Set**, nicht je Block. **2× unentschuldigt kein Lineup im Set = Strike**, das **3. Mal = zweiter Strike** und damit Platz weg (zwei Strikes = raus). |
+| 21.10.2026 | **Weekly wird ab Set 3 wieder jeden Montag gepostet** (Entscheidung Captain). Der Bot rendert es selbst (Action `weekly`): Weekly Results + Strike Conditions des laufenden Blocks, an einem Blockende mit `(FINAL)` und dem Urteil in der ⚖️-Zeile. |
+| 30.11.2026 | Das **Weekly zeigt, wer schon Strikes hat** (Vorgabe Captain): Liste `STRIKES SO FAR (2 = out)` in den Strike Conditions, nur gebuchte und nicht verfallene (16.4). |
+| 30.10.2026 | **Set 3 „DIVINATION“** startet (Block 1 ab 30.10.). **Unentschuldigtes Fehlen kostet ab Set 3 -10 statt -5.** Für Bedingung 2 zählt im ersten Block wieder Block + Endstand des Vorsets (Hyperglitch, Stand nach R73). |
