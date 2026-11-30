@@ -1842,3 +1842,36 @@ weniger REST-Calls je Poll und gestaffelten Poll-Zeiten.**
 Jede Abfrage, jede Auswertung und das Schaltpult muessten einen Mandanten kennen.
 Dazu kommt: Wir wuerden fremde OAuth-Tokens dauerhaft speichern (Pflichten, Rotation,
 Widerruf) und mit einem Webhook `@everyone` auf fremden Servern pingen koennen.
+
+### IDEA-007, Stueckkosten je Bot nach dem Umbau (30.11.2026)
+
+Annahmen nach den drei Anpassungen: Claim-Cron auf das Zeitfenster begrenzen
+(`*/5 17-19 * * *` statt `*/5 * * * *`, 36 statt 288 Aufrufe/Tag), Poll-Zeiten gestaffelt,
+REST-Calls je Poll von 31 auf ~12 gebuendelt, Score-Snapshots gerollt.
+
+| Posten | Verbrauch je Bot/Monat | Preis ueber dem Kontingent | Kosten je Bot |
+|---|---|---|---|
+| Edge-Aufrufe | ~5.500 (von 2 Mio inklusive) | 2 USD je Mio | 0,011 USD |
+| DB-Speicher | ~2 MB (25 MB/Jahr, von 8 GB inklusive) | 0,125 USD je GB | 0,003 USD |
+| Egress | ~150 MB geschaetzt (von 250 GB inklusive) | ~0,09 USD je GB | 0,014 USD |
+| **Summe Mengenkosten** | | | **unter 0,03 USD** |
+
+**Solange die Kontingente reichen, ist der Grenzpreis null.** Der Kostentreiber sind die
+Compute-Stufen, und die springen in Treppen, nicht linear: Micro ist im Pro-Preis
+enthalten (10 USD Guthaben), Small kostet netto +5 USD, Medium +50 USD, Large +100 USD.
+
+Bei welcher Squad-Zahl die Stufe springt, ist NICHT gemessen und laesst sich nur im Betrieb
+oder per Lasttest klaeren. Erwartung aus der gemessenen Last (je Bot ~1.700 DB-Anfragen/Tag
+nach dem Umbau, gestaffelt also ein gleichmaessiger Strom statt Bursts): Micro traegt
+einige Dutzend, Small den unteren dreistelligen Bereich. Daraus:
+
+| Szenario | Compute | Zusatzkosten gesamt | je Bot und Monat |
+|---|---|---|---|
+| 20 Bots | Micro (enthalten) | 0 USD | ~0,03 USD |
+| 50 Bots | Small | 5 USD | ~0,13 USD |
+| 150 Bots | Medium | 50 USD | ~0,36 USD |
+
+**Fazit: Infrastruktur ist nicht das Thema, selbst konservativ bleibt es unter 0,50 USD je
+Bot und Monat.** Discord und die Sorare-API kosten nichts. Was wirklich kostet, ist die
+Pflege: fremde OAuth-Tokens (Rotation, Widerruf), Support fuer fremde Squad-Regeln und die
+Haftung, wenn der Bot auf einem fremden Server falsch meldet oder `@everyone` pingt.
