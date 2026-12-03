@@ -259,12 +259,24 @@ Runde. Kein Deploy noetig, der Bot liest `squad_notify_switches` bei jedem Lauf.
 | `target` | Ziel erreicht/verpasst |
 | `no_lineups_today` | Sonderfall, siehe unten |
 
-**Im Browser (ab 03.12.2026): `sorion.pro/squad.html`** mit Schaltern, gleiche Wirkung wie
-das CLI. Zugang nur fuer den Captain: die RPCs `squad_switches()` und `squad_switch_set()`
-pruefen `squad_is_admin()` (Analytics-Admin per JWT-Mail ODER `user_tiers.creator`).
-Ohne Login liefert die Leseabfrage LEER statt eines Fehlers, die Seite zeigt dann den
-Anmelde-Hinweis. Die Seite steht bewusst NICHT in der Navigation und traegt `noindex`.
-Migration: `2026-12-03_squad_switches_rpc.sql`.
+**Im Browser, LOKAL (ab 03.12.2026):**
+
+    railway run -s "Updater Limited" node tools/squad-console.mjs
+
+startet `http://127.0.0.1:7788/` und oeffnet den Browser. Gleiche Wirkung wie das CLI,
+nur mit Schaltern. `tools/squad-console.html` ist die Seite, `squad-console.mjs` der
+Server dazu.
+
+**Warum lokal und nicht auf sorion.pro (Ansage Jonas 03.12.):** Das Schaltpult ist ein
+Betreiber-Werkzeug fuer EINEN Squad, kein Produktteil. Lokal braucht es keinen Login,
+kein Gate und keine oeffentlich aufrufbare Funktion. Der Prozess haelt den Service-Key
+aus der Umgebung, die Seite selbst kennt keine Zugangsdaten, und der Server lauscht nur
+auf 127.0.0.1, ist also auch im eigenen WLAN nicht erreichbar.
+
+Der erste Anlauf lag als `sorion.pro/squad.html` mit Captain-Gate oeffentlich (Migration
+`2026-12-03_squad_switches_rpc.sql`). Seite und RPCs sind zurueckgebaut
+(`..._rpc_drop.sql`): eine oeffentlich aufrufbare Funktion ist Angriffsflaeche, auch
+eine gegatete.
 
 Ohne Rueckfragen: `--list`, `--aus cap --runde --grund "nur 1 Spiel"`, `--an cap`.
 Zeitraeume: `--runde` (nur dieser BoardStep), `--heute` (bis Mitternacht Berlin),
