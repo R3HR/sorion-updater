@@ -340,6 +340,20 @@ Super Rare Faktor 2,7 (22,1 % vs 60 %). Details und Konsequenzen in WETTBEWERB.m
 **Market Cap koennen wir NICHT sauber rechnen:** nur 16.624 von 126.360 card_prices-Zeilen
 haben `available_supply` (13 %). Waere ein eigenes Vorhaben (Supply flaechendeckend erfassen).
 
+## 🔗 Linkvorschau beim Teilen (03.12.2026, Wunsch Jonas: "wie Sowin")
+
+Wer einen sorion.pro-Link in Discord, WhatsApp oder X postet, sieht eine Produktkarte: lila Leiste
+links (`theme-color #b060ff`), Seitenname "SORION • Sorare Market Intelligence", seitenspezifischer
+Titel und Beschreibung, grosses Bild (`twitter:card summary_large_image`).
+- **Bild:** `sorion-ui/og-image.png` (1200 x 630), Quelle `sorion-ui/og/og-card.html` im Stil der Seite
+  (lokale Schriften aus `fonts/`). Neu erzeugen mit Chrome headless, Befehl steht oben in der Datei.
+  Die Zahlen im Bild sind die echte Woche 06.-12.11. als Darstellung der Oberflaeche, keine Live-Werte.
+- **Tags:** auf allen 8 Seiten derselbe vollstaendige Satz (vorher fehlten sie bei gameweeks, profile,
+  legal ganz; `theme-color` fehlte ueberall). Keine Gedankenstriche mehr in Titeln/Beschreibungen.
+- **Bild-URL mit `?v=2`:** Discord speichert Vorschauen. Bei einem neuen Bild die Zahl erhoehen, sonst
+  zeigt Discord weiter die alte Kopie. Zum Testen einen frischen Link posten, z. B. `https://sorion.pro/?v=3`.
+- Live geprueft mit Discordbot-Kennung: alle Tags und das Bild (HTTP 200, image/png) kommen an.
+
 ## 📈 Marktvolumen aus Sorares Verkaufshistorie (13.11.2026) — LOEST die Vorwaerts-Zaehlung ab
 
 **Warum:** Jonas: "Unsere Nutzer koennen nicht bis November 2027 warten." Die Vorwaerts-Zaehlung
@@ -1875,3 +1889,9 @@ einige Dutzend, Small den unteren dreistelligen Bereich. Daraus:
 Bot und Monat.** Discord und die Sorare-API kosten nichts. Was wirklich kostet, ist die
 Pflege: fremde OAuth-Tokens (Rotation, Widerruf), Support fuer fremde Squad-Regeln und die
 Haftung, wenn der Bot auf einem fremden Server falsch meldet oder `@everyone` pingt.
+
+**01.12. — Sorare_Jens hat 2 Strikes (Platz weg):** R96 (30.11., Stage 2) kein Lineup, unentschuldigt: Strafe −10 (id 25). 2. gezähltes Fehlen im Set (R88, R96; R90 nicht gezählt) → Strike `missed_lineups`, block_index 2, ohne Verfall (Captain: „buchen“). Zusammen mit dem Block-2-Strike (id 7) = 2 Strikes. **Offen:** Nachfolger nach Regelwerk 7.3 (`squad_successions`) erst, wenn der Captain einen benennt; bis dahin bleibt Jens in den Tabellen.
+
+**03.12. — run bis R98 (02.12., Stage 2 geschafft):** Nichts gebucht. Jens ohne Lineup in R97 und R98 (hat bereits 2 Strikes). R97 (01.12., Stage 1) Cap-Überschreitungen nach Claim-Frist 19:00 laut `report.overCap` (`firstSeen`): Namiunk_022 (Torp, Thomas, Rushworth, Rudoni), McBeast (Torp, Thomas, Rushworth), Sorare | MA (Thomas, Rushworth), andreihaha (Torp). Erst nach R98 bemerkt, daher nach Captain-Regel „keine verspäteten Strafen“ nicht zum Buchen angeboten. `suggestedPenalty` nannte FFGAJ, obwohl rechtzeitig (BUG-058). Weekly 30.11.–06.12. fällig Mo 07.12.
+
+**03.12. (2) — Sorare_Jens ist nicht mehr im Squad, kein Nachfolger.** Board von Hand korrigiert (`_squad_snapshots/posts/posts_R98_ohne_jens.txt`), Annahme: ausgeschieden nach R96, R97/R98 mit 9 Plätzen (wie R55): Block Ø 20,6 / Linie 16,5, Saisonlinie 102,69 (HenryTemo 103, Puffer 0,31), Häkchen unverändert. **Offen:** Der Bot kennt keinen Abgang ohne Nachfolger (`squad_successions.to_slug` ist Pflicht, `computeStandings` führt ihn weiter). Bis zum Umbau zeigen `posts`/`weekly` Jens weiter und rechnen 10 Plätze; Umbau + Deploy erst nach Freigabe des Captains.
