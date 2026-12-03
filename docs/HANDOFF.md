@@ -354,6 +354,38 @@ Titel und Beschreibung, grosses Bild (`twitter:card summary_large_image`).
   zeigt Discord weiter die alte Kopie. Zum Testen einen frischen Link posten, z. B. `https://sorion.pro/?v=3`.
 - Live geprueft mit Discordbot-Kennung: alle Tags und das Bild (HTTP 200, image/png) kommen an.
 
+### Geteilte Portfolios: eigene Vorschau je Manager (03.12.2026, gebaut, NOCH NICHT LIVE)
+
+Wunsch Jonas: teilt jemand sein Portfolio, zeigt die Vorschau seine wertvollsten Karten aufgefaechert
+plus Sorare-Namen. Beispielbild: [share-preview-example.jpg](share-preview-example.jpg).
+- **Warum ein Server:** Discord/WhatsApp/X fuehren kein JavaScript aus, GitHub Pages kann keine Seite je
+  Manager erzeugen, Supabase-Functions senden HTML als text/plain. Deshalb im Railway-Dienst
+  `sorion-discord` (`services/discord/lib/share.mjs`, Routen in `server.mjs`):
+  - `GET /p/<manager>`: HTML mit eigenen OG-Tags (Titel "R3HR's Sorare Portfolio on SORION", Kartenzahl),
+    leitet Menschen sofort auf `sorion.pro/portfolio.html?manager=<manager>` weiter.
+  - `GET /p/<manager>/card.jpg?v=<hash>`: 1200 x 630, Top 5 nach FMV aufgefaechert (wertvollste in der
+    Mitte), Name, Kartenzahl, Seltenheits-Kaestchen. JPEG (~180 KB), weil PNG ~680 KB waere und WhatsApp
+    Bilder ueber ~300 KB weglaesst. `v` = Hash aus Name/Kartenzahl/Top-Karten: aendert sich etwas, holt
+    Discord ein neues Bild. 6 h Zwischenspeicher im Dienst; der HTML-Abruf waermt das Bild vor.
+  - Unbekannter Manager oder keine bewertete Karte: Standardbild `og-image.png`, Titel ohne Namen.
+- **Daten:** `public.share_card_for(p_slug, p_limit)` (Migration `2026-12-03_share_card.sql`): Name,
+  Kartenzahl, Bild/Spieler/Seltenheit der Top-Karten, je Spieler+Seltenheit nur eine Karte. Die FMV
+  dient nur der Reihenfolge und verlaesst die DB nicht. **Sichtbarkeitsregel eingehalten:** keine
+  Geldwerte im Bild (Sammlung ist oeffentlich, Werte/P&L nicht).
+- **Rendering:** `@resvg/resvg-js` (SVG -> Pixel) + `jpeg-js`. Schriften als TTF in
+  `services/discord/static/fonts/` (aus den woff2 der Website umgewandelt, variable Fonts auf 400/600/
+  700/900 festgelegt; OFL-Lizenz). Glyphen, die Share Tech Mono nicht hat (z. B. ◆), fehlen im Bild.
+- **Frontend (Vorgabe Jonas 03.12.):** Knopf "↗ SHARE" in der Tab-Zeile direkt neben "Trade History",
+  lila Flaeche (`--purple`) mit dunkler Schrift (`--bg`), Klasse `.tab-share`. Erscheint auf jedem
+  Portfolio (eigenem und fremdem); die zwischenzeitliche Leiste "SHOW OFF YOUR COLLECTION" und der kleine
+  Kopfzeilen-Knopf sind wieder entfernt. `sharePortfolio()`: Handy = Teilen-Menue, sonst Link in die
+  Zwischenablage (Knopf wird kurz gruen, "✓ Link copied"). `SHARE_BASE` in `portfolio.html` zeigt auf die Railway-Adresse,
+  bis `share.sorion.pro` eingerichtet ist (dann dort und in Railway `SHARE_BASE_URL` umstellen).
+- **Live schalten (offen, braucht Jonas' Go):** 1. Migration mit `--yes`. 2. Dienst deployen:
+  aus `services/discord/` `railway up . --service sorion-discord --path-as-root`. 3. sorion-ui pushen
+  (Knopf). 4. optional DNS: CNAME `share` -> Railway-Domain des Dienstes, in Railway als Custom Domain
+  eintragen.
+
 ## 📈 Marktvolumen aus Sorares Verkaufshistorie (13.11.2026) — LOEST die Vorwaerts-Zaehlung ab
 
 **Warum:** Jonas: "Unsere Nutzer koennen nicht bis November 2027 warten." Die Vorwaerts-Zaehlung

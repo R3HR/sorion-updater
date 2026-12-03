@@ -4,13 +4,17 @@
   "private": true,
   "description": "Ko-fi webhooks -> Discord #donations (SORION community service)",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server.mjs",
     "test:donation": "node --env-file=../../.env tools/send-test.mjs donation",
     "test:vip": "node --env-file=../../.env tools/send-test.mjs vip"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.39.0"
+    "@resvg/resvg-js": "^2.6.2",
+    "@supabase/supabase-js": "^2.39.0",
+    "jpeg-js": "^0.4.4"
   }
 }

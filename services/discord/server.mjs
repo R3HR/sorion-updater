@@ -1,6 +1,8 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // SORION Discord-Service  (Railway, Web-Service)
 //
+// Liefert ausserdem die Linkvorschau geteilter Portfolios (/p/<manager>, lib/share.mjs).
+//
 // Nimmt Ko-fi-Webhooks an (Spenden, Mitgliedschaften) und postet sie als
 // gestaltete Nachricht in den Discord-Kanal "💰・donations".
 //
@@ -26,6 +28,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { parseKofiRequest } from './lib/kofi.mjs';
 import { handleKofiEvent } from './handlers/kofi.mjs';
+import { validSlug, loadShare, renderShare, shareHtml } from './lib/share.mjs';
 
 const PORT = Number(process.env.PORT ?? 8787);
 const MAX_BODY = 64 * 1024;        // Ko-fi-Payloads sind wenige hundert Byte
@@ -67,6 +70,37 @@ const server = createServer(async (req, res) => {
                            'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer' });
       return res.end(html);
     } catch { return send(res, 404, { ok: false }); }
+  }
+
+  // Geteilte Portfolios (03.12.): eigene Linkvorschau je Manager, siehe lib/share.mjs.
+  //   /p/<manager>           HTML mit Open-Graph-Tags, leitet auf sorion.pro weiter
+  //   /p/<manager>/card.jpg  Vorschaubild (Top-Karten aufgefaechert + Name)
+  const share = req.method === 'GET' || req.method === 'HEAD'
+    ? url.pathname.match(/^\/p\/([^/]+?)(\/card\.(?:jpg|png))?\/?$/) : null;
+  if (share) {
+    let slug = '';
+    try { slug = decodeURIComponent(share[1]).trim(); } catch {}
+    if (!validSlug(slug)) { res.writeHead(302, { Location: 'https://sorion.pro/portfolio.html' }); return res.end(); }
+    let data = null;
+    try { data = await loadShare(slug); }
+    catch (e) { console.warn('[share] Daten fuer', slug, 'nicht ladbar:', e.message); }
+    if (share[2]) {
+      if (!data?.cards?.length) { res.writeHead(302, { Location: 'https://sorion.pro/og-image.png?v=2' }); return res.end(); }
+      try {
+        const jpg = await renderShare(data);
+        res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': jpg.length,
+                             'Cache-Control': 'public, max-age=21600' });
+        return res.end(req.method === 'HEAD' ? undefined : jpg);
+      } catch (e) {
+        console.error('[share] Bild fuer', slug, 'gescheitert:', e.message);
+        res.writeHead(302, { Location: 'https://sorion.pro/og-image.png?v=2' }); return res.end();
+      }
+    }
+    const base = process.env.SHARE_BASE_URL
+      ?? `https://${req.headers['x-forwarded-host'] ?? req.headers.host}`;
+    if (data?.cards?.length) renderShare(data).catch(() => {});   // Bild vorwaermen, Crawler fragt gleich danach
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=600' });
+    return res.end(req.method === 'HEAD' ? undefined : shareHtml(slug, data, base));
   }
 
   // Healthcheck fuer Railway / Uptime-Monitor
