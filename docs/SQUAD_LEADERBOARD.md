@@ -267,6 +267,22 @@ startet `http://127.0.0.1:7788/` und oeffnet den Browser. Gleiche Wirkung wie da
 nur mit Schaltern. `tools/squad-console.html` ist die Seite, `squad-console.mjs` der
 Server dazu.
 
+**Der Bot sagt jeden Schalterwechsel an (seit 03.12.2026):** Beim naechsten Lauf
+erscheint im Lineup-Kanal eine ruhige Zeile ohne Ping, etwa
+`🔕 **Cap messages**: off for this round. Reason: ...`, beim Zurueckschalten
+`🔔 **Cap messages**: back on.` Bei `cap` steht ausdruecklich dabei, dass die REGEL
+weiter gilt und am Rundenende gestraft wird, bei `cap_gk`, dass Torhueter wirklich
+ausgenommen sind. Ohne diesen Hinweis waere ein stummer Kanal eine Falle: Wer sich auf
+die Warnungen verlaesst, laeuft hinein.
+
+**Falle (03.12., gefixt):** Beide Ansagen (Schalterwechsel UND die @everyone-Meldung
+"No line-ups today") standen zuerst INNERHALB der Step-Schleife, also hinter
+`if (isActive && ...)`. Jonas schaltete um 11:45 den Spieltag ab, es lief keine Runde,
+und es kam nichts. Genau dann ist die Ansage am wichtigsten. Sie laufen jetzt VOR der
+Schleife, einmal je Lauf, mit einem Schluessel aus Kanal und `updated_at` (bzw. dem
+Berliner Tag), und nur fuer Wechsel der letzten 6 Stunden, damit ein Deploy nicht alle
+Kanaele auf einmal meldet.
+
 **Warum lokal und nicht auf sorion.pro (Ansage Jonas 03.12.):** Das Schaltpult ist ein
 Betreiber-Werkzeug fuer EINEN Squad, kein Produktteil. Lokal braucht es keinen Login,
 kein Gate und keine oeffentlich aufrufbare Funktion. Der Prozess haelt den Service-Key
