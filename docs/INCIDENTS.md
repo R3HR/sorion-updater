@@ -240,3 +240,145 @@ Datei gelesen und live abgefeuert, liefert wieder Floor, cardSupply und 20 Verka
    Python und laeuft jetzt im Kopf jeder Aenderung an einer Query.
 3. Nach jeder Aenderung an der Abfrage EINEN echten Abruf gegenpruefen, nicht nur
    `node --check`. Syntaktisch gueltiges JavaScript kann eine ungueltige Query enthalten.
+
+---
+
+## SEC-006 — Lesetoken des Squad-Bots im Klartext im Chat (14.09.2026) 🟡 NIEDRIG
+
+- **Was:** Der `SQUAD_READ_TOKEN` stand vollstaendig in einer URL, die der Cowork-Leaderboard-Bot als Nachricht ausgab und Jonas in die Claude-Sitzung weiterleitete. Gegengeprueft: identisch mit dem echten Token. Liegt damit im Sitzungsprotokoll und ist ueber den Modellanbieter gelaufen.
+- **Einordnung:** Der Token ist **rein lesend**. Er erlaubt nur GET auf die freigegebenen Auswertungs-Actions (report, standings, blocks, rounds, ...) - kein Schreiben, keine Strafen, keine Discord-Posts, keine Tokens, keine Secrets. Offengelegt werden koennen Aufstellungen, Scores, Punktestand und Strikes des Squads. Der Token steht **bewusst** auch in `_squad_snapshots\Bot Data\cowork-urls.txt` - das ist der vorgesehene Uebergabeweg an den Cowork-Bot. Die Weitergabe im Chat ist also eine Erweiterung eines bestehenden, akzeptierten Musters, kein neuer Zugang.
+- **Sofort getan (14.09.):** Lesetoken wird zusaetzlich per Header angenommen (`X-Read-Token` oder `Authorization: Bearer`), damit er aus URLs, Server-Logs und Chat-Verlaeufen herausbleiben kann. `?key=` bleibt gueltig, sonst braeche der Cowork-Bot.
+- **Bewusst NICHT getan:** Rotation. Sie wuerde den Cowork-Bot sofort aussperren, bis er die neue URL erhaelt - bei einem reinen Lesezugriff auf Squad-Daten steht das in keinem Verhaeltnis. **Empfehlung:** rotieren, sobald der Cowork-Bot den Header-Weg nutzen kann, und den neuen Wert dann nur noch in `squad_read_token.txt` bzw. dem Header pflegen, nie mehr in einer URL.
+- **Wert steht in keiner Doku-Datei.**
+
+## SEC-007 — Cron-Secret des Squad-Bots steht im Klartext in cron.job und kommt ueber action=cron_runs zurueck (21.10.2026) 🟡 NIEDRIG
+
+- **Befund:** Die beiden pg_cron-Jobs (`squad-poll-10min`, `squad-poll-claimwindow`) tragen den Header `X-Cron-Secret` mit dem Klartextwert in `cron.job.command`. Die Diagnose-Action `cron_runs` gibt dieses Kommando unveraendert zurueck - der Wert landete so am 26.09. in einer Claude-Session (Werkzeugausgabe, nicht im Discord, nicht in Git).
+- **Risiko:** Gering. `cron_runs` ist selbst nur mit dem Cron-Secret erreichbar, es gibt also keinen neuen Zugang. Wer das Secret hat, kann allerdings Strafen und Strikes buchen und ueber `introspect` mit Jonas' Sorare-Token beliebige Abfragen stellen. Deshalb bekommt kein externer Bot dieses Secret (Anlass 21.10.: der Skill `squad-leaderboard` sollte an einen anderen Bot gehen).
+- **Massnahme 21.10.:** Neue rein lesende Action `posts` (Read-Token genuegt): rendert Leaderboard + Last-Stage-Post und macht die Sorare-Gegenprobe serverseitig. Der Skill braucht damit kein Cron-Secret mehr.
+- **Offen:** (1) `cron_runs` sollte den Header-Wert schwaerzen. (2) Secret in den Cron-Jobs aus Supabase Vault lesen statt im Klartext. (3) Cron-Secret rotieren, sobald (2) steht.
+
+
+---
+
+## SEC-008 — Railway-Einbruch: alle Umgebungsvariablen der Dienste gelten als kompromittiert (22.10.2026) 🔴 ROTATION NOETIG
+
+- **Anlass:** Railway-Rundmail an Kunden am Morgen des 22.10.2026. Railway hat "anomalous
+  activity" an den Systemen entdeckt, die Kunden-Umgebungsvariablen speichern. Stand der
+  Untersuchung laut Railway: Ein unbefugter Dritter hat moeglicherweise verschluesselte
+  Variablen abgerufen und **fuer einen Teil davon den entschluesselten Inhalt erhalten**.
+  Railway ordnet den Vorfall einer Angriffsserie gegen Plattformfirmen zu, deren Ziel die
+  Kompromittierung von KI-Inferenz-Anbietern ist. Builds waren zum Zeitpunkt der Mail
+  gestoppt. Incident-Seite: status.railway.com (Vorfall QH8L8B3E).
+- **Einordnung der Quelle:** Railway nennt keine Liste betroffener Projekte. Es gibt also
+  keine Bestaetigung, dass Sorions Variablen dabei waren, aber auch keine Entwarnung. Fuer die
+  Bewertung hier gilt jede Variable, die in Railway liegt, als offengelegt.
+- **Bestandsaufnahme (22.10., aus Code und Doku):** Die Railway-Oberflaeche liess sich nicht
+  gegenpruefen, der lokale CLI-Login ist ungueltig ("grant request is invalid", passt zu einem
+  plattformseitigen Session-Reset). Betroffene Dienste: Projekt *faithful-gentleness*
+  (Updater Limited/Rare/SR, Club_Rosters, sorion-updater/Seed, Rewards, sorion-discord) plus
+  das separate Harvester-Projekt.
+
+| Variable | Dienste | Was ein Angreifer damit kann | Schwere |
+|---|---|---|---|
+| `SUPABASE_SERVICE_KEY` (`sb_secret`, seit 21.07.) | alle Datendienste | **Vollzugriff auf die Datenbank, umgeht RLS komplett:** lesen, aendern, loeschen. Darunter `profiles`, `user_tiers`, `kofi_events` (Spendendaten), `analytics_events`, `redeem_codes`, `squad_discord_users` | 🔴 kritisch |
+| `squad_tokens` als Folgewirkung | ueber den Service-Key | Die Tabelle haelt Jonas' **Sorare access_token UND refresh_token im Klartext** (RLS schuetzt nur gegen anon/authenticated, nicht gegen die Service-Rolle). Der Refresh-Token laesst sich dauerhaft verlaengern: Zugriff im Namen von Jonas' Sorare-Konto | 🔴 kritisch |
+| `CRON_SECRET` | Harvester | Aufruf der Schwerlast-Functions (`update-pool`, `update-prices`). Laut HANDOFF existiert der Klartext **nur** in Railway und im Passwort-Manager | 🟠 hoch |
+| `SORARE_APIKEY` (evtl. `SORARE_APIKEY_2`) | Updater, Rosters, Rewards, Harvester | Nutzung des Kontingents von 200 Anfragen/min und Query-Komplexitaet 30.000 auf Jonas' Namen. Folge: Drosselung oder Entzug durch Sorare, dadurch Ausfall der FMV-Pipeline. Kein Kontozugriff | 🟠 hoch |
+| `KOFI_VERIFICATION_TOKEN` | sorion-discord | Gefaelschte Spenden- und Mitgliedschaftsmeldungen an den `/kofi`-Endpunkt, also falsche Eintraege in `kofi_events` und falsche Discord-Posts | 🟡 niedrig |
+| `DISCORD_DONATIONS_WEBHOOK` (evtl. `DISCORD_PATCH_WEBHOOK`) | sorion-discord | Schreiben in genau diesen Kanal unter frei gewaehltem Namen, Loeschen des Webhooks. Kein Lesen, siehe SEC-005 | 🟡 niedrig |
+| `SUPABASE_URL`, `DELAY_MS`, `BATCH_SIZE`, `IN_SEASON_SHARE`, `MAX_RUN_MS`, `HARVEST_HOURS`, `PORT` | diverse | kein Geheimnis | grau |
+
+- **Nicht betroffen (geprueft):** MtG LTeach (rein lokal, kein Deployment). Bot2B Web App
+  (`RAILWAY_PUBLIC_DOMAIN` im Code ist Vorbereitung, kein Deployment vorhanden, keine
+  `up.railway.app`-Domain, Variablen inkl. `OPENAI_API_KEY` nur in der lokalen `.env`).
+  Tradingbot (`Craft_Log/tradingbot-projekt.md`) ist ein Konzeptpapier ohne Code, der dort
+  skizzierte Starkware-Entschluesselungs-Schluessel existiert nicht. Squad-Bot-Tokens
+  (`SQUAD_ADMIN_TOKEN`, `SQUAD_READ_TOKEN`, `SQUAD_CRON_SECRET`) und
+  `SORARE_CLIENT_SECRET` liegen als Supabase-Secrets bzw. in
+  `~\.claude\secrets\`, nicht in Railway.
+- **Betriebslage 22.10. 07:25 UTC:** Die bestehenden Dienste laufen weiter, nur Builds sind
+  gestoppt. Gegenprobe ueber den oeffentlichen Key: jüngster `card_prices.updated_at` ist
+  2026-10-22 04:59 UTC, das naechtliche Updater-Fenster (0-4 UTC) ist also sauber
+  durchgelaufen. Kein Datenstillstand wie in INC-009.
+- **Hinweise auf Missbrauch:** bisher keine gesucht und keine gefunden. Pruefbar nur mit
+  Dashboard-Zugang (siehe Massnahmen, Punkt 6).
+- **Massnahmen, in dieser Reihenfolge (alle offen, nur Jonas kann sie ausfuehren):**
+  1. **Supabase Service-Key tauschen, ohne Ausfall:** Dashboard → Settings → API Keys →
+     **neuen** `sb_secret` erzeugen. Den neuen Wert setzen in: Railway-Variablen aller
+     Datendienste (beide Projekte), Supabase-Function-Secrets (`supabase secrets set
+     SERVICE_ROLE_KEY=<neu>`), lokale Werkzeuge in `_private/lineups`. Erst danach den
+     **alten** Key loeschen. Der `sb_publishable`-Key ist oeffentlich by design und bleibt,
+     die UIs muessen nicht angefasst werden (anders als bei SEC-001 mit den Legacy-JWTs).
+  2. **Sorare-Tokens in `squad_tokens` erneuern:** neu anmelden und per Action `seed_tokens`
+     hinterlegen. Damit wird die Kettenwirkung aus Punkt 1 wertlos. Falls Sorare ein
+     Zurueckziehen von OAuth-Freigaben erlaubt, zusaetzlich die alte Freigabe entziehen.
+  3. **`SORARE_APIKEY` bei Sorare neu ausstellen** und in Railway (beide Projekte) plus
+     Supabase-Secret setzen.
+  4. **`CRON_SECRET` neu erzeugen**, in Railway (Harvester) und als Supabase-Secret identisch
+     setzen. Achtung Lektion 06.08.: Supabase zeigt Secrets nur als SHA256-Digest.
+  5. **`KOFI_VERIFICATION_TOKEN`** bei Ko-fi neu ziehen, **Discord-Webhooks** loeschen und neu
+     anlegen (Kanal → Integrationen → Webhooks). Neue Werte nicht in den Chat, sondern direkt
+     in die Dateien unter `~\.claude\secrets\` bzw. in die Railway-Variablen.
+  6. **Nachschau auf Missbrauch:** Supabase → Logs & Reports auf untypische REST-Zugriffe
+     seit dem 21.10. (fremde IPs, Zugriffe auf `squad_tokens`, `profiles`, `kofi_events`,
+     Massen-Selects, DELETE/UPDATE ausserhalb der Dienstzeiten). Sorare-Konto auf fremde
+     Aufstellungen oder Marktaktionen pruefen. Discord-Kanaele auf fremde Posts.
+  7. **Railway-Zugang selbst:** `railway login` neu, Konto-Passwort aendern, 2FA pruefen,
+     bestehende Account-Tokens in Railway widerrufen.
+- **Struktureller Nachtrag (eigentliche Lektion):** Der Service-Key und die
+  Sorare-Tokens bilden eine Kette. Ein Leck in der Plattform, die den Key haelt, oeffnet damit
+  auch das Sorare-Konto. Klartext-Tokens in `squad_tokens` gehoeren in den Supabase Vault
+  (verschluesselt, nur per `security definer`-Funktion lesbar), siehe auch offener Punkt (2)
+  in SEC-007. Dann faellt dieser Pfad bei einem kuenftigen Plattform-Vorfall weg.
+- **Fortschritt 19.11.2026:** Railway-Login laeuft ueber GitHub (kein eigenes Railway-Passwort),
+  Punkt 7 heisst damit: GitHub-Konto absichern (2FA, Sessions, OAuth-Apps, PATs). Railway
+  Workspace-Tokens geprueft: **0 vorhanden**, nichts zu widerrufen. Projekt-Tokens noch zu pruefen.
+  Lokal geprueft (nur Variablennamen): `Sorion_pro/.env` haelt nur `DISCORD_PATCH_WEBHOOK`,
+  `DISCORD_DONATIONS_WEBHOOK`, `KOFI_VERIFICATION_TOKEN`. Service-Key und Sorare-API-Key liegen
+  lokal **nirgends** dauerhaft (keine `.env` in `_private/lineups`, keine Windows-Umgebungsvariable);
+  die Lineup-Werkzeuge bekommen sie nur beim Aufruf. Lokal ist nach der Rotation also nur die
+  `.env` mit den drei Spenden-/Patchnotes-Werten nachzuziehen.
+  `supabase secrets list` (nur Namen + SHA256-Digest): `SERVICE_ROLE_KEY` am 19.11. 14:42 UTC neu
+  gesetzt (Schritt 1 begonnen), die von Supabase verwalteten `SUPABASE_*` um 14:47 UTC erneuert.
+  `SORARE_APIKEY` existiert als Secret (Stand 04.09., noch nicht rotiert), `CRON_SECRET` Stand 06.08.
+  `so5-results` antwortet nach der Aenderung normal.
+- **Rotation 19.11.2026 (Jonas):** Punkt 1 (`SERVICE_ROLE_KEY` 14:42 UTC), Punkt 3 (`SORARE_APIKEY`
+  14:57 UTC) und Punkt 4 (`CRON_SECRET` 14:58 UTC) per Secret-Zeitstempel belegt, Railway-Seite
+  laut Jonas erledigt (von hier nicht einsehbar, Gegenprobe = naechtliche Preisupdates 20.11.).
+  **Bewusst uebersprungen (akzeptiertes Restrisiko):** Punkt 5 (Ko-fi-Token, Discord-Webhooks,
+  Folge im schlimmsten Fall: Spam im Kanal oder falsche Spendenmeldung) und Punkt 6 (Log-Nachschau,
+  Jonas sah keine Auffaelligkeiten).
+  **Unklar:** Punkt 2. `squad_tokens.updated_at` = 19.11. 02:20 UTC, also der naechtliche
+  Auto-Refresh, kein Neu-Seeding. `squad-poll` uebernimmt beim Refresh einen neuen
+  `refresh_token`, falls Sorare einen liefert (`fresh.refresh_token || tok.refresh_token`).
+  Rotiert Sorare die Refresh-Tokens, ist der am 22.10. eventuell abgeflossene Wert durch die
+  vielen Refreshes seither ungueltig. Das ist nicht belegt.
+- **Status:** 🟡 **WEITGEHEND ERLEDIGT** (19.11.2026). Rest: Gegenprobe Preisupdates 20.11.,
+  Punkt 2 (siehe oben), Punkte 5/6 als Restrisiko akzeptiert.
+
+### Nachtrag zu SEC-008 (22.10.2026): PHP2Shell geprueft, keine Angriffsflaeche
+
+Parallel zur Railway-Meldung laeuft die Warnung zu **PHP2Shell** (CVE-2026-109618 und
+CVE-2026-109619, CVSS 9.2, offengelegt 21.10.2026): unauthentifizierte Remote-Code-Execution in
+jedem PHP-Setup, das Web-Anfragen bedient (PHP-FPM, mod_php, php-cgi, FrankenPHP, LiteSpeed).
+NSA und CERT-EU empfehlen Isolation oder Abschalten, wenn nicht sofort gepatcht werden kann.
+
+**Befund fuer dieses Oekosystem: nicht betroffen.** Geprueft am 22.10.:
+
+- Keine einzige `.php`-Datei unter `C:\craft-log` oder `C:\Users\Jonas\Programme`.
+- sorion.pro und craftlog.pro antworten mit `Server: GitHub.com` (GitHub Pages, statisches
+  HTML/JS, kein `X-Powered-By`). Kein eigener Webserver, kein PHP-Interpreter.
+- Backend ist Deno (Supabase Edge Functions) und Node (Railway). Die Bot2B-Website ist Next.js
+  und nicht deployed. Kein WordPress, Drupal, Joomla, Magento oder Laravel im Bestand.
+
+**Grenze der Pruefung:** erfasst sind die beiden Projektordner und die beiden Live-Domains.
+Eine PHP-Seite bei einem klassischen Hoster, die hier nirgends dokumentiert ist, wuerde ein
+solcher Scan nicht finden. **Jonas hat am 22.10. bestaetigt, dass es keine solche Seite gibt**
+(kein PHP, kein WordPress, auch nicht ausserhalb dieser Ordner). Der Nullbefund ist damit
+nicht nur gescannt, sondern bestaetigt.
+
+**Indirekte Relevanz:** Die Warnung erhoeht die Dringlichkeit der Rotation oben. Wenn
+Angreifer gerade breit Webserver uebernehmen, werden abgeflossene Schluessel schneller und
+breiter ausprobiert. Zur Ursache des Railway-Vorfalls sagt die Gleichzeitigkeit nichts:
+Railway hat keine Ursache genannt, und eine Verbindung ist reine Vermutung.

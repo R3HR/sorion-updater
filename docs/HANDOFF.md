@@ -354,7 +354,7 @@ Titel und Beschreibung, grosses Bild (`twitter:card summary_large_image`).
   zeigt Discord weiter die alte Kopie. Zum Testen einen frischen Link posten, z. B. `https://sorion.pro/?v=3`.
 - Live geprueft mit Discordbot-Kennung: alle Tags und das Bild (HTTP 200, image/png) kommen an.
 
-### Geteilte Portfolios: eigene Vorschau je Manager (03.12.2026, gebaut, NOCH NICHT LIVE)
+### Geteilte Portfolios: eigene Vorschau je Manager (LIVE seit 03.12.2026)
 
 Wunsch Jonas: teilt jemand sein Portfolio, zeigt die Vorschau seine wertvollsten Karten aufgefaechert
 plus Sorare-Namen. Beispielbild: [share-preview-example.jpg](share-preview-example.jpg).
@@ -381,7 +381,7 @@ plus Sorare-Namen. Beispielbild: [share-preview-example.jpg](share-preview-examp
   Kopfzeilen-Knopf sind wieder entfernt. `sharePortfolio()`: Handy = Teilen-Menue, sonst Link in die
   Zwischenablage (Knopf wird kurz gruen, "✓ Link copied"). `SHARE_BASE` in `portfolio.html` zeigt auf die Railway-Adresse,
   bis `share.sorion.pro` eingerichtet ist (dann dort und in Railway `SHARE_BASE_URL` umstellen).
-- **Live schalten (offen, braucht Jonas' Go):** 1. Migration mit `--yes`. 2. Dienst deployen:
+- **Live seit 03.12. (Go Jonas):** Migration ausgefuehrt, Dienst per CLI deployt, sorion-ui gepusht. Neu deployen:
   aus `services/discord/` `railway up . --service sorion-discord --path-as-root`. 3. sorion-ui pushen
   (Knopf). 4. optional DNS: CNAME `share` -> Railway-Domain des Dienstes, in Railway als Custom Domain
   eintragen.

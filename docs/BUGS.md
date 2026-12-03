@@ -1064,7 +1064,7 @@ Bot fehlt, die vor Rundenzuordnung auf ein ausgelaufenes `planned_end_on` hinwei
   FMV oder Floor.
 
 
-## BUG-057 - Geister-Eintrag R3HR (alter UUID-Slug) als 11. Manager, Last-Stage-Post zeigt die falsche Runde (05.11.) - OFFEN
+## BUG-057 - Geister-Eintrag R3HR (alter UUID-Slug) als 11. Manager, Last-Stage-Post zeigt die falsche Runde (05.11.) - DATEN BEREINIGT (20.11.), Härtung OFFEN
 
 **Symptom:** Ab R79 (Stage 1 auf neuem Board, 05.11.) erschien im Board ein elfter Eintrag `R3HR 0 pts ❌❌❌`, die Prüfliste meldete
 `KEIN LINEUP: R3HR` samt Strike-Vorschlag, Block Ø und 80%-Linie lagen zu niedrig (11 statt 10 Manager), und der Last-Stage-Post zeigte
@@ -1075,8 +1075,7 @@ per Cap-Anweisung getauscht). Der Alias `r3hr-7625… -> r3hr` existiert (BUG-03
 wie genau, ist ungeklärt (Verdacht: einmaliger leerer Abruf von `squad_slug_aliases`, wird in `.catch(() => [])` verschluckt).
 Die Geister-Zeile wird nie aktualisiert, bleibt auf `LINEUP_SET` und ist die älteste Zeile des Steps. `action=report` bildet `stateOf[step]`
 aus der ÄLTESTEN Zeile (`order=updated_at.desc`, spätere Zuweisung gewinnt): R79 galt als "offen", `finished[0]` war R78.
-**Fix:** offen. Dokumentierter Ablauf (BUG-039): `purge_manager` für den UUID-Slug mit `all_steps:true`, dann Poll. Der Auto-Modus hat das
-Löschen blockiert, Captain-Freigabe steht aus. Bis dahin wurden Boards ab R79 von Hand ohne den 11. Eintrag neu gerechnet (Linien aus den
+**Fix (20.11., nach ausdrücklicher Freigabe des Captains):** `purge_manager` für den UUID-Slug mit `all_steps:true` entfernte 5 Lineup-Log-, 1 Score- und 1 Snapshot-Zeile; `find_manager` danach überall 0. Der Bot liefert seitdem exakt das Board, das von Hand ohne den 11. Eintrag gerechnet wurde (R88 verglichen). Der Auto-Modus hatte das Löschen vorher zweimal blockiert. Bis dahin wurden Boards ab R79 von Hand ohne den 11. Eintrag neu gerechnet (Linien aus den
 `blocks`-Rohdaten; die Rechnung trifft mit Geist exakt die Bot-Werte).
 **Härtung (offen):** (1) `stateOf` in `report` aus der NEUESTEN Zeile bilden (`??=` statt Überschreiben). (2) Fehler beim Laden der Alias-Tabelle
 nicht verschlucken, sondern den Lauf abbrechen. (3) Zeilen unter einem Slug, für den ein Alias existiert, beim Poll bereinigen.
@@ -1137,6 +1136,15 @@ Zeilen (beide Eligibilities), Folgelauf nach 6 h, Classic-Lauf nach 4 Tagen.
 Jonas). Danach stehen nur noch 7 Zeilen in_season fuer 12./13.11. (23 Verkaeufe), classic leer.
 Auf der Seite waren die geloeschten Zeilen nie sichtbar (vor Erhebungsbeginn 14.11.).
 
+## BUG-062 - "Target missed" fuer eine geskippte Stage (23.11.) - BEHOBEN
+
+- **Symptom (Jonas):** "Der Bot hat gepostet, dass wir das Ziel verfehlt haben. Dabei gab es nur eine Aufstellung, weil wir gestern den Spieltag geskippt haben." Meldung 23.11. 23:10 Berlin, Stage 3 (Ziel 1060), Step `7e4305ad`.
+- **Ursache:** Die Frueherkennung "Ziel rechnerisch nicht mehr erreichbar" feuerte, sobald alle Spiele aller vorhandenen Aufstellungen gelaufen waren und die Summe unter dem Ziel lag. Sie pruefte nicht, ob die Stage ueberhaupt laeuft: Unter `minimumLineupsToStartStep` (3) startet Sorare sie nicht, sie rollt auf den naechsten Spieltag (am 24.11. weiter PLAYABLE/LINEUP_SET). In die Wertung ging nichts - ohne CLAIMED/CLAIMABLE/FAILED keine Rundennummer.
+- **Fix (24.11.):** `minimumLineupsToStartStep` in der Board-Abfrage; die Frueherkennung verlangt zusaetzlich `entries.length >= minimumLineupsToStartStep` (Fallback 3). Sorares spaetes FAILED bleibt als zweiter Ausloeser unberuehrt. Deploy nach Freigabe Jonas.
+- **Offen:** Der Dedup-Eintrag `target-missed:BoardStep:7e4305ad...` ist durch die Fehlmeldung verbraucht - scheitert dieselbe Stage echt, kommt keine Meldung. Loeschen braucht Jonas' Freigabe. Die Discord-Nachricht hat keine gespeicherte ID, Jonas loescht sie von Hand.
+- **Nebenbefund:** Die neue Supabase-CLI lehnt `[inbucket]` in `supabase/config.toml` ab (umbenannt zu `[local_smtp]`) und verlangt fuer Deploys und SQL gegen Produktion im Agent-Modus `--yes` (SQL lesend: `--read-only`).
+- **Lektion:** Eine Frueherkennung muss dieselbe Vorbedingung pruefen wie das Ereignis, das sie vorwegnimmt. "Alle Spiele gelaufen" heisst nur dann "Stage entschieden", wenn die Stage auch gestartet ist.
+
 ## BUG-061 - Volumen-Streifen zeigte trotz Daten keine Balken (13.11.) - BEHOBEN
 
 **Symptom:** Jonas: "nach wie vor tot". Streifen zeigte "bars appear here as data comes in",
@@ -1152,3 +1160,11 @@ Erhebungsbeginn bleiben schraffiert sichtbar, leere Zeitraeume vor den ersten Da
 abgeschnitten (anfangs wenige breite Balken statt 26 leerer Plaetze), Balkenbreite begrenzt.
 Kopfzahlen weiter nur aus vollstaendigen Tagen. Geprueft gegen die echten Live-Daten und mit
 echten Klicks auf 7D, 30D, 1Y.
+
+
+## BUG-063 - Abgeschlossener Block wird nachträglich neu bewertet (30.11.) - BEHOBEN
+
+**Symptom:** Nach der ersten Runde von Block 3 (R95) schlug der Bot für den abgeschlossenen Block 2 einen dritten Strike vor (Sorare | MA, Saison 90 < 90,32). Bei Blockende lag MA mit 87 über der Linie 86,24 und hatte keinen Strike. Auch die Saisonwerte von ParisBoemboem und Sorare_Jens im Block-2-Urteil wanderten mit.
+**Ursache:** `action=blocks` berechnet `seasonPts`/`seasonLine` über ALLE Runden des Sets statt nur bis zum Ende des jeweiligen Blocks. Betrifft jeden abgeschlossenen Block ab Block 2 (Block 1 nutzt Block + Vorset und ist stabil). Auch `proposedStrikes` und die Board-Boxen am Blockende sind damit nur direkt zum Blockende richtig.
+**Fix (deployt 30.11. nach Freigabe):** Saisonwert, Saisonlinie und `seasonPointsThisSet` je Block nur aus den Set-Runden bis zur letzten Runde dieses Blocks. Verifiziert: Block 2 wieder Linie 86,24, Strikes nur ParisBoemboem und Sorare_Jens.
+**Bis dahin:** Strike-Vorschläge zu abgeschlossenen Blöcken nicht buchen; maßgeblich ist das Urteil zum Blockende (Block 2: nur ParisBoemboem id 6, Sorare_Jens id 7).
