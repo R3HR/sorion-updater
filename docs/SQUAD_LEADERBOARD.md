@@ -259,6 +259,13 @@ Runde. Kein Deploy noetig, der Bot liest `squad_notify_switches` bei jedem Lauf.
 | `target` | Ziel erreicht/verpasst |
 | `no_lineups_today` | Sonderfall, siehe unten |
 
+**Im Browser (ab 03.12.2026): `sorion.pro/squad.html`** mit Schaltern, gleiche Wirkung wie
+das CLI. Zugang nur fuer den Captain: die RPCs `squad_switches()` und `squad_switch_set()`
+pruefen `squad_is_admin()` (Analytics-Admin per JWT-Mail ODER `user_tiers.creator`).
+Ohne Login liefert die Leseabfrage LEER statt eines Fehlers, die Seite zeigt dann den
+Anmelde-Hinweis. Die Seite steht bewusst NICHT in der Navigation und traegt `noindex`.
+Migration: `2026-12-03_squad_switches_rpc.sql`.
+
 Ohne Rueckfragen: `--list`, `--aus cap --runde --grund "nur 1 Spiel"`, `--an cap`.
 Zeitraeume: `--runde` (nur dieser BoardStep), `--heute` (bis Mitternacht Berlin),
 ohne beides dauerhaft. Fehlt ein Eintrag, ist der Kanal AN: ein vergessener Schalter
