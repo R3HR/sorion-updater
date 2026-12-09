@@ -117,6 +117,10 @@ else:
 Beachte den Sprung: Platz 3 → 4 kostet 2 Punkte, alle anderen Schritte 1 Punkt.
 Das macht die Top 3 überproportional wertvoll.
 
+**Späte Score-Korrekturen (Captain 08.12.):** Korrigiert Sorare Scores, nachdem die Stage
+gewertet ist, ändert das die Platzierung nicht. Ab R102 zählt Sorares `ranking` (Stand der
+Wertung), auch für den Stage Bonus.
+
 ### 4.2 Stage Bonus
 Nur die **3 Manager, deren Scores den Squad Score gebildet haben** (= Platz 1–3 der
 Runde), bekommen den Bonus der geclearten Stage. Der Bonus ist **nicht kumulativ**:
@@ -648,4 +652,5 @@ für den Block.
 | 19.10.2026 | Klarstellung Captain: Fehlzeiten zählen je **Set**, nicht je Block. **2× unentschuldigt kein Lineup im Set = Strike**, das **3. Mal = zweiter Strike** und damit Platz weg (zwei Strikes = raus). |
 | 21.10.2026 | **Weekly wird ab Set 3 wieder jeden Montag gepostet** (Entscheidung Captain). Der Bot rendert es selbst (Action `weekly`): Weekly Results + Strike Conditions des laufenden Blocks, an einem Blockende mit `(FINAL)` und dem Urteil in der ⚖️-Zeile. |
 | 30.11.2026 | Das **Weekly zeigt, wer schon Strikes hat** (Vorgabe Captain): Liste `STRIKES SO FAR (2 = out)` in den Strike Conditions, nur gebuchte und nicht verfallene (16.4). |
+| 09.12.2026 | **Sorare_Jens ausgeschieden (2 Strikes), DR1 uebernimmt den Platz** ab R99; R97/R98 liefen mit unbesetztem Platz (Nachfolge am 05.12. in `squad_successions` id 3 eingetragen, Punkte des Vorgaengers 96 gehen ueber, Oe startet bei null, Regel 7.3). Discord-Zuordnung `dr1` -> 508661029362728965 am 09.12. ergaenzt. Jens' Zeile in `squad_discord_users` bleibt stehen, wie bei MaisonPanda: alte Posts und Rueckblicke brauchen die Zuordnung weiterhin. |
 | 30.10.2026 | **Set 3 „DIVINATION“** startet (Block 1 ab 30.10.). **Unentschuldigtes Fehlen kostet ab Set 3 -10 statt -5.** Für Bedingung 2 zählt im ersten Block wieder Block + Endstand des Vorsets (Hyperglitch, Stand nach R73). |
