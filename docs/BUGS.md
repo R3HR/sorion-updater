@@ -1168,3 +1168,38 @@ echten Klicks auf 7D, 30D, 1Y.
 **Ursache:** `action=blocks` berechnet `seasonPts`/`seasonLine` über ALLE Runden des Sets statt nur bis zum Ende des jeweiligen Blocks. Betrifft jeden abgeschlossenen Block ab Block 2 (Block 1 nutzt Block + Vorset und ist stabil). Auch `proposedStrikes` und die Board-Boxen am Blockende sind damit nur direkt zum Blockende richtig.
 **Fix (deployt 30.11. nach Freigabe):** Saisonwert, Saisonlinie und `seasonPointsThisSet` je Block nur aus den Set-Runden bis zur letzten Runde dieses Blocks. Verifiziert: Block 2 wieder Linie 86,24, Strikes nur ParisBoemboem und Sorare_Jens.
 **Bis dahin:** Strike-Vorschläge zu abgeschlossenen Blöcken nicht buchen; maßgeblich ist das Urteil zum Blockende (Block 2: nur ParisBoemboem id 6, Sorare_Jens id 7).
+
+## BUG-064 - Neuzugang ohne Nachfolge-Eintrag wird 11. Platz (05.12.) - DATEN BEREINIGT, Härtung OFFEN
+
+**Symptom:** Nach R99 (erste Runde von DR1) zeigte das Board 11 Manager: Sorare_Jens (ausgeschieden) und DR1. Block- und Saisonlinien viel zu niedrig (18,3 statt 21,0 / 96,65 statt 107,25), dadurch standen HenryTemo und Sorare | MA nicht als ❌❌❌ da. ParisBoemboem 87 statt 88, Sorare_Jens 59 statt 58. Strike-Vorschläge für DR1 für Blöcke vor seinem Eintritt.
+**Ursache:** `computeStandings` zählt jeden Slug aus `squad_step_scores` als Mitglied ALLER Set-Runden und füllt 0-Runden auf, solange kein Eintrag in `squad_successions` existiert. Die zusätzliche 0-Zeile verschiebt außerdem den 9.-Platz-Punkt zwischen Managern ohne Lineup. Verwandt: BUG-057.
+**Workaround:** Board von Hand korrigiert (`_squad_snapshots/posts/posts_R99_korrigiert.txt`).
+**Fix (offen):** Nachfolge sorare_jens -> dr1 eintragen (from_last_round 96, to_after_round 98) nach Bestätigung des Captains. Härtung: Neuzugänge erst ab der ersten eigenen Runde führen.
+**Erledigt 05.12.:** Nachfolge eingetragen (Migration 20261205170000, per `supabase db query --linked --yes` nach Bestätigung des Captains). Bot-Board stimmt mit der Handrechnung überein. Weekly führte Sorare_Jens noch in den Weekly Results (R96-Strafe): Filter lokal in `index.ts` ergänzt, deployt 05.12. nach Freigabe.
+
+## BUG-065 - Spaete Score-Korrekturen aendern Platzierungen (08.12.) - BEHOBEN
+- **Symptom:** R102: nach Sorares Wertung rutschte FFGAJ im Board vor Enexxx (+4/-4 Punkte).
+- **Ursache:** Der Poller ueberschreibt `squad_step_scores.score` auch nach `CLAIMED`; `computeStandings` sortiert nach Score. Sorares Feld `ranking` bleibt auf dem Stand der Wertung.
+- **Regel (Captain 08.12.):** Korrekturen nach der Wertung zaehlen nicht fuer die Platzierung.
+- **Fix (deployed 08.12.):** `placeOrder` sortiert ab R102 nach `ranking` (Standings, Weekly, Blocks, Report, Rounds). Squad Score bleibt Top 3 nach Score. Gleiche Abweichung auch in R84, R86, R90 (rueckwirkend nur auf Ansage).
+- **Geprueft:** Vorher/Nachher-Vergleich: nur R102 geaendert; Board FFGAJ 214, Enexxx 186.
+- **Unveraendert:** Der Discord-Ticker zeigt weiter die Reihenfolge nach Live-Score.
+
+## BUG-050 - Claim-Puffer greift nur bei 19:00, nicht bei der individuellen Frist (10.12.) - OFFEN
+
+- **Symptom (andreihaha im Lineup-Kanal, 10.12. 18:18):** "why is this happening? I submitted picks before the cut-off time." Der Bot hatte ihn um 18:15 zweimal aufgefordert, einen anderen Spieler aufzustellen, Begruendung "too late - the claim had to be in by 18:15".
+- **Ablauf (aus squad_notifications und squad_lineup_log):** Poll 18:10:05 sieht seine Aufstellung NICHT, Poll 18:15:04 sieht sie zum ersten Mal. Die Claim-Frist gegen Enexxx lag bei 18:15:00 (dessen Lineup sperrt 18:45, minus 30 Minuten Tauschzeit). Vier Sekunden darueber.
+- **Ursache:** Die stille Toleranz `CLAIM_GRACE_MIN = 10` (Entscheidung Jonas 22.08., ausdruecklich gegen die Messunschaerfe des Pollers eingefuehrt) wird in `onTime` NUR auf die 19:00-Frist angewendet:
+  ```js
+  const onTime = inTime(l.first_seen_at)                       // 19:00 + Puffer
+    && (dl === null || Date.parse(l.first_seen_at) <= dl);     // Anpfiff-30min, OHNE Puffer
+  ```
+  Die zweite Bedingung ist die haeufigere, sobald ein Betroffener frueh spielt.
+- **Warum das zaehlt:** Sorare liefert keinen Abgabe-Zeitstempel. `So5Lineup` hat (Schema vom 07.09., erneut geprueft am 10.12.) nur `cancelledAt`, kein `submittedAt` oder `createdAt`. `first_seen_at` ist also IMMER nur der Beobachtungszeitpunkt. Im Claim-Fenster laeuft der Poll alle 5 Minuten, die Unschaerfe betraegt damit bis zu 5 Minuten. Andreihaha muss zwischen 18:10:05 und 18:15:04 aufgestellt haben; davon lagen 4:55 vor der Frist und 4 Sekunden danach. Die Wahrscheinlichkeit, dass er wirklich zu spaet war, liegt bei etwa 1 %.
+- **Vorschlag (Captain-Entscheidung noetig, weil es die Tauschzeit des Betroffenen verkuerzt):** Die Unschaerfe ist genau das Poll-Intervall, also im Zweifel den FRUEHESTMOEGLICHEN Abgabezeitpunkt werten:
+  ```js
+  const UNSCHAERFE_MS = 5 * 60000;   // Claim-Fenster pollt alle 5 Minuten
+  && (dl === null || Date.parse(l.first_seen_at) - UNSCHAERFE_MS <= dl)
+  ```
+  Folge: Der Betroffene hat im Grenzfall 25 statt 30 Minuten zum Tauschen. Alternative waere, die Frist um dieselbe Spanne vorzuziehen, dann verliert aber der Claimende.
+- **Lektion:** Eine Toleranz, die gegen eine Messunschaerfe eingefuehrt wird, muss an JEDER Stelle mitlaufen, an der mit demselben unscharfen Wert gerechnet wird. Hier stand sie direkt daneben und wurde beim Bau der individuellen Frist schlicht vergessen. Der Fehler trifft immer den Manager, nie den Bot, und kostet Vertrauen in jede kuenftige Anweisung.
