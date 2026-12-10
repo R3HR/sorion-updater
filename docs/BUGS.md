@@ -1185,7 +1185,7 @@ echten Klicks auf 7D, 30D, 1Y.
 - **Geprueft:** Vorher/Nachher-Vergleich: nur R102 geaendert; Board FFGAJ 214, Enexxx 186.
 - **Unveraendert:** Der Discord-Ticker zeigt weiter die Reihenfolge nach Live-Score.
 
-## BUG-050 - Claim-Puffer greift nur bei 19:00, nicht bei der individuellen Frist (10.12.) - OFFEN
+## BUG-050 - Claim-Puffer greift nur bei 19:00, nicht bei der individuellen Frist (10.12.) - BEHOBEN
 
 - **Symptom (andreihaha im Lineup-Kanal, 10.12. 18:18):** "why is this happening? I submitted picks before the cut-off time." Der Bot hatte ihn um 18:15 zweimal aufgefordert, einen anderen Spieler aufzustellen, Begruendung "too late - the claim had to be in by 18:15".
 - **Ablauf (aus squad_notifications und squad_lineup_log):** Poll 18:10:05 sieht seine Aufstellung NICHT, Poll 18:15:04 sieht sie zum ersten Mal. Die Claim-Frist gegen Enexxx lag bei 18:15:00 (dessen Lineup sperrt 18:45, minus 30 Minuten Tauschzeit). Vier Sekunden darueber.
@@ -1202,4 +1202,12 @@ echten Klicks auf 7D, 30D, 1Y.
   && (dl === null || Date.parse(l.first_seen_at) - UNSCHAERFE_MS <= dl)
   ```
   Folge: Der Betroffene hat im Grenzfall 25 statt 30 Minuten zum Tauschen. Alternative waere, die Frist um dieselbe Spanne vorzuziehen, dann verliert aber der Claimende.
+- **Fix (10.12., Entscheidung Jonas, deployed):** Nicht die Toleranz nach hinten, sondern die
+  FRIST nach vorn: `SWAP_MIN` 30 -> **35 Minuten**, dazu wird beim Pruefen die Poll-Unschaerfe
+  gutgeschrieben (`claimOnTime()`: `first_seen_at - 5 min <= Frist`). Netto muss ein Claim damit
+  bis 30 Minuten vor dem Lock gesehen worden sein, und der Betroffene behaelt seine vollen
+  30 Minuten Tauschzeit. Die reine Verschiebung haette nichts geloest: Die Unschaerfe waere mit
+  der Grenze mitgewandert und haette denselben Fall vier Sekunden nach 18:10 erzeugt.
+  Beide Rechenstellen (Live-Meldung und `overview`) teilen sich jetzt EINE Quelle; die Uebersicht
+  hatte die 30 Minuten vorher hart codiert und waere auseinandergelaufen.
 - **Lektion:** Eine Toleranz, die gegen eine Messunschaerfe eingefuehrt wird, muss an JEDER Stelle mitlaufen, an der mit demselben unscharfen Wert gerechnet wird. Hier stand sie direkt daneben und wurde beim Bau der individuellen Frist schlicht vergessen. Der Fehler trifft immer den Manager, nie den Bot, und kostet Vertrauen in jede kuenftige Anweisung.

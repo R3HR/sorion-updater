@@ -186,8 +186,14 @@ hat Vorrang (Ausgleichsmechanik — der Schlechtere darf behalten).
 > - Claims richten sich nach dem **höchsten Bonus %**, nicht nach der Seltenheit.
 > - Bei gleichem Bonus % entscheidet die **Leaderboard-Platzierung** (tiefer platziert behält).
 > - Frist **19:00**. Startet ein Spiel des Betroffenen früher, muss der Claim
->   **mindestens 30 Minuten vor dessen Anpfiff** stehen (Beispiel B der Ansage:
->   Betroffener spielt 18:30 → Claim bis 18:00, obwohl der Spieler selbst erst 04:30 spielt).
+>   **mindestens 35 Minuten vor dessen Anpfiff** stehen (bis 10.12.2026: 30 Minuten,
+>   Beispiel B der Ansage: Betroffener spielt 18:30 → Claim bis 17:55, obwohl der
+>   Spieler selbst erst 04:30 spielt). **Warum 35 statt 30 (Entscheidung Jonas 10.12.):**
+>   Sorare liefert keinen Abgabe-Zeitstempel, wir sehen nur, wann der Poller eine
+>   Aufstellung erstmals erblickt, im Claim-Fenster bis zu 5 Minuten später. Diese
+>   Unschärfe wird der Frist VORGESCHALTET statt dem Betroffenen von der Tauschzeit
+>   abgezogen: Er behält seine vollen 30 Minuten, und wer knapp vor der Frist
+>   aufstellt, wird nicht mehr für Sekunden bestraft (BUG-050).
 > - Cap-Strafe ab 24.08.: **-5** statt -2.
 > - **Bestaetigt 10.10.2026 (Captain):** Die Frist bleibt individuell. Ist ein Claim gegen
 >   den Schwaechsten zu spaet, ist er ungueltig - **keine Umlenkung** auf den Naechstschwaecheren.
