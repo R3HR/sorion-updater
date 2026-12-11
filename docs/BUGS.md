@@ -1216,7 +1216,7 @@ echten Klicks auf 7D, 30D, 1Y.
   hatte die 30 Minuten vorher hart codiert und waere auseinandergelaufen.
 - **Lektion:** Eine Toleranz, die gegen eine Messunschaerfe eingefuehrt wird, muss an JEDER Stelle mitlaufen, an der mit demselben unscharfen Wert gerechnet wird. Hier stand sie direkt daneben und wurde beim Bau der individuellen Frist schlicht vergessen. Der Fehler trifft immer den Manager, nie den Bot, und kostet Vertrauen in jede kuenftige Anweisung.
 
-## BUG-066 - Classic-Supply = In-Season-Supply, In-Season enthielt Altsaisons (11.12.) - BEHOBEN, Deploy offen
+## BUG-066 - Classic-Supply = In-Season-Supply, In-Season enthielt Altsaisons (11.12.) - BEHOBEN, deployed 11.12. (e587045)
 
 - **Symptom:** Market Cap Classic Limited 3,68 Mio EUR, SorareTerminal nennt 9,60 Mio. Die Supply-Summen von In-Season und Classic Limited waren fast gleich (5,41 gegen 5,38 Mio Karten).
 - **Ursache 1:** In `fetchData` ist `inSeason` der String `'true'` oder `'false'` (er wird in den GraphQL-Text eingesetzt). In der Supply-Rechnung stand `supply = inSeason ? ... : ...`, beide Strings sind wahr. Jede Classic-Zeile bekam den Bestand der aktuellen Saison. Yamal Classic Limited: 590 statt 2.319.
@@ -1224,7 +1224,7 @@ echten Klicks auf 7D, 30D, 1Y.
 - **Fix:** `lib/supply.mjs` mit `supplyFor(cardSupply, scarcity, eligibility)`. In-Season = neueste Saison, wenn sie nicht aelter als die laufende ist (`currentSeasonStartYear`, Wechsel im Juli, Kalenderjahr-Ligen bleiben korrekt), Classic = alle uebrigen. Test `tools/2026-12-11_supply-test.mjs` mit echten Yamal-Zahlen (Rare Classic 281, SR Classic 29, deckungsgleich mit SorareTerminal).
 - **Lektion:** Eine Variable, die fuer einen Query-String gebaut wird, nie als Boolean weiterverwenden. Und eine Summe pruefen, bevor man sie anzeigt: Classic (fuenf Saisons) kann nicht so gross sein wie In-Season (eine).
 
-## BUG-067 - Super Rare In-Season seit September nie gerechnet: IN_SEASON_SHARE mit Komma (11.12.) - BEHOBEN, Deploy offen
+## BUG-067 - Super Rare In-Season seit September nie gerechnet: IN_SEASON_SHARE mit Komma (11.12.) - BEHOBEN, deployed 11.12. (e587045)
 
 - **Symptom:** `super_rare / in_season`: 0 % der 21.572 Zeilen in den letzten 2 Tagen aktualisiert, kein Supply, 5.225 FMV mit Stand August auf der Seite (z. B. Yamal SR In-Season 5.754,85 EUR). Classic dagegen 100 % frisch.
 - **Ursache:** Railway-Dienst "Updater SR" hat `IN_SEASON_SHARE=0,8` (Limited und Rare: `0.80`). `parseFloat('0,8')` ergibt 0, also `nIn = 0`, jede Batch "in-season 0 / classic 200" (Railway-Logs 11.12.).

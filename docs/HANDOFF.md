@@ -456,7 +456,7 @@ Laptop zu ist.
 **Pruefen:** Fortschritt je Auftrag:
 `select j.job, j.batches, count(*) filter (where b.done_at is not null) erledigt from market_volume_jobs j join market_volume_batches b using (job) group by 1,2;`
 
-## 🧮 Market Cap: zwei Datenfehler gefunden und behoben (11.12.2026), DEPLOY OFFEN
+## 🧮 Market Cap: zwei Datenfehler gefunden und behoben (11.12.2026), DEPLOYED 11.12. (e587045)
 
 **Anlass:** SorareTerminal hat am 10.12. einen Market-Cap-Report gepostet (40,92 Mio EUR, alle
 Scarcities inkl. Unique). Frage Jonas: "Wir haben die besseren Daten, oder nicht?" Bei Preisen ja,
