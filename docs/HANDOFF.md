@@ -456,6 +456,41 @@ Laptop zu ist.
 **Pruefen:** Fortschritt je Auftrag:
 `select j.job, j.batches, count(*) filter (where b.done_at is not null) erledigt from market_volume_jobs j join market_volume_batches b using (job) group by 1,2;`
 
+## 🧮 Market Cap: zwei Datenfehler gefunden und behoben (11.12.2026), DEPLOY OFFEN
+
+**Anlass:** SorareTerminal hat am 10.12. einen Market-Cap-Report gepostet (40,92 Mio EUR, alle
+Scarcities inkl. Unique). Frage Jonas: "Wir haben die besseren Daten, oder nicht?" Bei Preisen ja,
+bei der Market Cap nein. Unser Stand am 11.12. (nur lesend abgefragt): Classic Limited 3,68 Mio
+gegen deren 9,60 Mio. Ursache sind zwei Fehler, keine Methodenfrage.
+
+1. **BUG-066, Classic-Supply falsch.** `inSeason` im Updater ist der String `'true'`/`'false'`,
+   beide sind wahr. Jede Classic-Zeile bekam deshalb den Bestand der AKTUELLEN Saison statt der
+   Summe der Vorjahre (Yamal Classic Limited: 590 statt 2.319). Zweitens nahm In-Season die
+   neueste Saison des SPIELERS, auch wenn die von 2021 ist: rund 2,6 Mio "In-Season"-Limited
+   stammen aus 2017 bis 2025. Neu: `lib/supply.mjs` (`supplyFor`), In-Season nur, wenn die
+   neueste Saison nicht aelter als die laufende ist (`currentSeasonStartYear`, Wechsel im Juli).
+   Gegenprobe Yamal: Rare Classic 281, Super Rare Classic 29, Limited In-Season 592, deckt sich
+   mit SorareTerminal. Test: `node tools/2026-12-11_supply-test.mjs`.
+2. **BUG-067, Super Rare In-Season seit September eingefroren.** Der Dienst "Updater SR" existiert
+   inzwischen (BUG-041 war also nur halb die Ursache), aber dort steht `IN_SEASON_SHARE=0,8` mit
+   KOMMA. `parseFloat('0,8')` = 0, jede Batch: "in-season 0 / classic 200". 21.572 Zeilen nie
+   gerechnet, 5.225 davon mit FMV-Stand August auf der Seite. Neu: `parseShare()` akzeptiert
+   beides. Zusaetzlich sollte Jonas den Wert in Railway auf `0.80` setzen (nur Kosmetik, der Code
+   faengt es jetzt ab).
+
+**Nach dem Deploy:** Kein Backfill noetig. In-Season-Zeilen sind nach etwa einem Tag korrigiert,
+Classic nach vier bis fuenf Tagen, SR In-Season nach etwa einem Tag (160 Zeilen je Lauf). Bis
+dahin mischt die Market-Cap-Spalte alte und neue Werte, also nicht vorher veroeffentlichen.
+Pruefabfrage: Supply-Summe je Segment, Classic Limited muss deutlich ueber In-Season liegen.
+
+**Bleibt offen (Entscheidung Jonas):**
+- **Unique wird gar nicht erfasst.** Bei SorareTerminal 8,93 Mio, gut ein Fuenftel des Markts.
+  Ein vierter Updater-Dienst kostet API-Kontingent (heute rund 148 von 200 Anfragen/min).
+- **Zeilen mit Bestand, aber ohne FMV zaehlen 0.** Das betrifft die Mehrheit (z. B. Rare In-Season
+  13.052 von 19.938, Stand vor dem Fix). SorareTerminal nimmt dort min(Floor, letzter Verkauf) und
+  fuer Tiers ganz ohne Verkauf 50 % des Limited-Werts. Fuer eine vergleichbare Gesamtzahl braeuchten
+  wir eine Ersatzbewertung NUR fuer die Market Cap (nicht in `lib/fmv.mjs`).
+
 ## 📊 Markttabelle: Market Cap und Volumen (13.11.2026)
 
 Zwei neue Spalten in index.html, **ohne** Datenbankaenderung und ohne zusaetzlichen
@@ -467,6 +502,8 @@ ueber alle Segmente (limited in-season 6,55 Mio, limited classic 3,34 Mio, rare 
 3,29 Mio, rare classic 2,01 Mio, super_rare classic 1,04 Mio).
 **Luecke: super_rare in-season hat gar kein `supply`** und wird weiterhin nicht gerechnet,
 siehe BUG-041 (fehlender Railway-Dienst). Dort bleibt die Spalte leer.
+**KORREKTUR 11.12.:** Die Zahlen oben sind durch BUG-066 und BUG-067 verfaelscht (Classic-Supply
+zu klein, SR In-Season nie gerechnet). Siehe Abschnitt "Market Cap: zwei Datenfehler" oben.
 
 **Volume (7d)** = Summe der gespeicherten Manager-Verkaeufe der letzten 7 Tage, in Klammern
 der Tageswert (Summe geteilt durch 7). Nur Manager-Verkaeufe, dieselbe Grundlage wie der FMV.
@@ -766,6 +803,12 @@ Auftrag aus `Sorion_FMV_Faktoren_Analyst.json` abgearbeitet (Checkpoints 1–3 m
 - **v3.3-Vorschlag (Backtest-belegt):** Cap nur noch bei duenner ODER alter Sales-Basis (<3 Sales im Fenster oder juengster Sale aelter als halfLife). Walk-Forward 11.917 Ziele: Median 33,3→23,9 %, Bias +22,2→+1,7 %, ±20 % 34→44 %; je Rarity limited i.s. 33,3→24,5, classic 31,4→22,4, rare 35,7→24,1. Duenne Schichten bleiben per Design EXAKT v3.2 (BUG-010-Schutz unangetastet). Reproduzierbar offline: `node tools/2026-08-25_fmv-v33-backtest.mjs`.
 - **Deploy (falls Jonas freigibt, Reihenfolge!):** (1) `migrations/2026-08-25_fmv_v33_change_guard.sql` — Cut-Datum auf den echten Deploy-Tag setzen, „ohne RLS" ausfuehren (zwei Schnittkanten: 22.08. + v3.3-Tag). (2) `tools/2026-08-25_fmv-v33-proposal.mjs` nach `lib/fmv.mjs` kopieren, pushen. (3) Werte liquider Karten steigen einmalig — kein Marktereignis; 7d-Chip ~7 Tage leer. (4) CUT in `tools/accuracy-briefing.mjs` nachziehen, nach ~1 Woche `accuracy_benchmark(7)` pruefen (Bias <2 € muss Richtung 0, avg10-Vergleich).
 - **Bewusst NICHT umgesetzt:** Liga-/Club-/Score-Terme (kein Effekt), Momentum-Term (auf J1-Einzelereignis gefittet), Form-Faktor L5/L40 (p=0,059, nur ein Datensatz — bei mehr Live-Aera-Daten erneut pruefbar).
+
+**Analyse 11.12.: Essence-Wert aus gecrafteten Nutzerkarten** ([2026-12-11_ESSENCE_WERT.md](2026-12-11_ESSENCE_WERT.md)).
+`manager_cards.buy_type = 'SHARDS'` = gecraftet (12.835 Karten). Craft = Los, daher Erwartungswert (Mittelwert, nicht Median).
+Euro je 1000 Essence am Craft-Tag, Saison 2026/27: Limited 4,31, Rare 13,92, Super Rare ~82 (duenn). Voller Craft = 3000 (Hinweis "Highest Tier" bewusst nicht gerechnet).
+Faellt im Saisonverlauf (Limited Aug 5,75 -> Nov 1,29). Hinweis-Kosten fast egal (nur ~4 % der Crafts 4*/5*).
+**Beschluss 11.12. (noch nicht gebaut):** Essence-Wert taeglich auf der Seite. Korb = Crafts der letzten **180 Tage** (In-Season), bewertet mit dem aktuellen FMV (heute: Limited 1,32, Rare 5,19, SR ~89 duenn). Umsetzung als SQL-Funktion + pg_cron nach dem Preisupdate, Tabelle `essence_value_daily`, **kein Railway-Dienst**. Mindestmenge je Seltenheit (Saisonwechsel), SR mit Hinweis "wenige Daten", Satz in legal.html. Erst still mitlaufen lassen, dann Kachel. Start nach Jonas' Go.
 
 ## ⚠️ Offene Aktionen für Jonas
 
@@ -1927,3 +1970,41 @@ Haftung, wenn der Bot auf einem fremden Server falsch meldet oder `@everyone` pi
 **03.12. — run bis R98 (02.12., Stage 2 geschafft):** Nichts gebucht. Jens ohne Lineup in R97 und R98 (hat bereits 2 Strikes). R97 (01.12., Stage 1) Cap-Überschreitungen nach Claim-Frist 19:00 laut `report.overCap` (`firstSeen`): Namiunk_022 (Torp, Thomas, Rushworth, Rudoni), McBeast (Torp, Thomas, Rushworth), Sorare | MA (Thomas, Rushworth), andreihaha (Torp). Erst nach R98 bemerkt, daher nach Captain-Regel „keine verspäteten Strafen“ nicht zum Buchen angeboten. `suggestedPenalty` nannte FFGAJ, obwohl rechtzeitig (BUG-058). Weekly 30.11.–06.12. fällig Mo 07.12.
 
 **03.12. (2) — Sorare_Jens ist nicht mehr im Squad, kein Nachfolger.** Board von Hand korrigiert (`_squad_snapshots/posts/posts_R98_ohne_jens.txt`), Annahme: ausgeschieden nach R96, R97/R98 mit 9 Plätzen (wie R55): Block Ø 20,6 / Linie 16,5, Saisonlinie 102,69 (HenryTemo 103, Puffer 0,31), Häkchen unverändert. **Offen:** Der Bot kennt keinen Abgang ohne Nachfolger (`squad_successions.to_slug` ist Pflicht, `computeStandings` führt ihn weiter). Bis zum Umbau zeigen `posts`/`weekly` Jens weiter und rechnen 10 Plätze; Umbau + Deploy erst nach Freigabe des Captains.
+
+**05.12. — run R99 (Stage 3 geschafft 1258,84 / 1060):** Neuzugang **DR1** (offenbar auf Jens' Platz, noch nicht bestätigt). Bot-Ausgabe falsch (BUG-064), Board von Hand korrigiert (`posts_R99_korrigiert.txt`, Annahme Nachfolge ab R99, R97/R98 unbesetzt). Block 3 korrigiert: HenryTemo und Sorare | MA ❌❌❌ (Block endet 10.12.). **Offen beim Captain:** (1) DR1 als Nachfolger eintragen, (2) Cap R99 McBeast −5 (Tom Bischof, Anweisung id 140 nicht befolgt).
+
+**05.12. (2) — DR1 als Nachfolger bestätigt, McBeast bestraft:** `squad_successions` (3, sorare_jens → dr1, from 96, to_after 98) eingetragen; Strafe McBeast −5 Cap R99 (Tom Bischof, id 26). Bot-Posts danach korrekt (Block Ø 25,8 / Linie 20,6; HenryTemo und Sorare | MA ❌❌❌). Weekly Results führen Ausgeschiedene mit Nachfolger nicht mehr (deployt 05.12. nach Freigabe). Offen: BUG-064-Härtung (Neuzugänge erst ab erster eigener Runde).
+
+**08.12. — run R102 (07.12., Stage 2 geschafft):** R101 andreihaha ohne Lineup nicht gebucht (Captain nicht entschieden, seither gespielt). **Offen beim Captain, Cap R102:** ignorierte Anweisungen 143–146 (FFGAJ Odysseas; Enexxx Correia + Odysseas; McBeast Odysseas), nach Ablehnung trotzdem aufgestellt: Sorare | MA (Odysseas, Correia, Suazo), FFGAJ (Fofana). Schon −5 für Sorare | MA ergibt ❌❌❌ in Block 3.
+
+**08.12. (2) — Neue Vorgabe: Strafen direkt buchen, Captain korrigiert** (Skill `squad-leaderboard` angepasst, Strikes weiter nur nach Ja). Gebucht: andreihaha −10 (R101, id 27). Die 8 Cap-Strafen zu R102 (ids 28–35) sofort wieder entfernt: Captain: am 07.12. gab es keinen Player-Cap. Kein Override war gesetzt, der Bot hatte trotzdem Tauschanweisungen verschickt. Die offene Entscheidung oben ist damit erledigt.
+
+### 08.12. (3) — R102: Sorare hat Scores nachträglich korrigiert
+- Nach dem ersten Post haben sich die R102-Werte geändert (Stage-Summe 988,05 → 992,58). FFGAJ 322,27 liegt jetzt vor Enexxx 322,06.
+- Neu gerendert: FFGAJ 218 (+4), Enexxx 182 (−4), Last Stage Platz 3 = FFGAJ. Keine Strafen geändert.
+- Laut Jonas zeigt Sorare selbst FFGAJ trotz mehr Punkten noch hinter Enexxx. Der Bot sortiert nach Score.
+- Merken: Scores können sich auch nach `CLAIMED` noch ändern. Bei Rückfragen zuerst neu rendern.
+
+### 08.12. (4) — Entscheidung zu R102: keine Anpassung
+- Jonas: Die Korrektur kam nach Sorares Wertung und zaehlt nicht fuer die Platzierung. Der Stand unter (3) wird NICHT verwendet.
+- Korrigiert wurde Gabriel Suazo (+1,20; FFGAJ als Captain +1,80), zwischen 10:51 und 12:10 Uhr.
+- `posts_R102.txt` ist wieder auf dem gueltigen Stand (FFGAJ 214, Enexxx 186). Rohdaten: `_squad_snapshots/r102_score_correction/`.
+- Offen: BUG-065 (Bot uebernimmt die neuen Werte), wartet auf Jonas' Ja zum Deploy. Bis dahin nicht ungeprueft rendern.
+
+### 08.12. (5) — BUG-065 gefixt und deployed (Jonas: "ja deploy")
+- Ab R102 zaehlt fuer Platzierungspunkte Sorares `ranking`, nicht der nachtraeglich korrigierte Score.
+- Board wieder FFGAJ 214, Enexxx 186; Last Stage Platz 3 Enexxx (angezeigt mit 322,06). `posts_R102.txt` ist aktuell.
+- R84, R86, R90 bleiben bewusst unveraendert.
+
+### 09.12. — R103 (08.12., Stage 3 geschafft 1110,97 / 1060)
+- Strafe gebucht: id 36, namiunk_022 −5 (cap, Sven Ulreich). Tauschanweisung nach Claim von ParisBoemboem (13:00 MEZ, Frist 18:15 MEZ) nicht befolgt. Kein Cap-Override aktiv.
+- Alle 10 Lineups vorhanden. Kein Strike offen (Pariss Block-1-Vorschlag ist der gebuchte, id 6).
+- Board: FFGAJ 227 · McBeast 190 · Enexxx 188 · Namiunk 176 · R3HR 140 · andreihaha 134 · HenryTemo 133 · MA 132 · Paris 114 · DR1 85.
+- Block 3 endet 10.12., Urteil Fr 11.12.
+
+### 10.12. — R104 (09.12., Stage 4 verfehlt 1071,31 / 1140)
+- Keine Strafen: alle 10 Lineups, Cap bei Anpfiff eingehalten (2 Tauschanweisungen befolgt).
+- Sorare hat die Werte nach der Wertung nach unten korrigiert (1056,87; zwischen 10:50 und 11:21 Uhr gesehen). Reihenfolge Platz 1–5 gleich. Gepostet wird der Stand der Wertung (Regel 08.12.); die DB behaelt ihn, weil das alte Board nicht mehr gepollt wird.
+- Offen: Die Gegenprobe meldet in solchen Faellen "SORARE WEICHT AB", obwohl gepostet werden kann.
+- Board: FFGAJ 228 · Enexxx 197 · McBeast 196 · Namiunk 180 · R3HR 145 · HenryTemo 141 · andreihaha 136 · MA 135 · Paris 115 · DR1 94.
+- Block 3 endet heute (10.12.), die heutige Runde zaehlt noch. Urteil Fr 11.12.

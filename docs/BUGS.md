@@ -458,7 +458,11 @@
 - **Verifikation:** Tabelle von 190 auf 237 Leaderboard-Wochen und von 14 auf 17 Wettbewerbe gewachsen (MLS 15 Wochen, J1 League 14, K League 1 18). Kosten-Lauf: 4.550 Aufstellungen, 1.125 Spieler, 91 API-Calls, 80 % vollstaendig bepreist.
 - **Lektion:** Ausschlusslisten aus Slug-Bestandteilen bauen heisst raten. Jeder ausgeschlossene Marker gehoert einmal gegen die API geprueft (hat das Leaderboard Preisgeld und Rangstufen?), sonst verschwinden ganze Ligen lautlos. Zeichen dafuer war, dass Jonas die Luecke sah und nicht wir.
 
-## BUG-041 - super_rare in-season seit ~20 Tagen ohne Aktualisierung (08.09.) - OFFEN, manuelle Aktion
+## BUG-041 - super_rare in-season seit ~20 Tagen ohne Aktualisierung (08.09.) - URSACHE GEFUNDEN 11.12., siehe BUG-067
+
+**Nachtrag 11.12.:** Der Dienst "Updater SR" existiert inzwischen und laeuft. Die eigentliche
+Ursache ist BUG-067 (`IN_SEASON_SHARE=0,8` mit Komma ergibt 0). Das erklaert auch die offene
+Frage unten, warum super_rare classic trotzdem frisch war: Die ganze Batch ging an Classic.
 
 **Symptom:** 5.225 Zeilen `card_prices` mit `scarcity = super_rare`, `eligibility = in_season`
 haben ein `updated_at` von rund 19,8 Tagen (Stand 08.09., 13:45 Berlin). Die FMV dieser
@@ -1211,3 +1215,18 @@ echten Klicks auf 7D, 30D, 1Y.
   Beide Rechenstellen (Live-Meldung und `overview`) teilen sich jetzt EINE Quelle; die Uebersicht
   hatte die 30 Minuten vorher hart codiert und waere auseinandergelaufen.
 - **Lektion:** Eine Toleranz, die gegen eine Messunschaerfe eingefuehrt wird, muss an JEDER Stelle mitlaufen, an der mit demselben unscharfen Wert gerechnet wird. Hier stand sie direkt daneben und wurde beim Bau der individuellen Frist schlicht vergessen. Der Fehler trifft immer den Manager, nie den Bot, und kostet Vertrauen in jede kuenftige Anweisung.
+
+## BUG-066 - Classic-Supply = In-Season-Supply, In-Season enthielt Altsaisons (11.12.) - BEHOBEN, Deploy offen
+
+- **Symptom:** Market Cap Classic Limited 3,68 Mio EUR, SorareTerminal nennt 9,60 Mio. Die Supply-Summen von In-Season und Classic Limited waren fast gleich (5,41 gegen 5,38 Mio Karten).
+- **Ursache 1:** In `fetchData` ist `inSeason` der String `'true'` oder `'false'` (er wird in den GraphQL-Text eingesetzt). In der Supply-Rechnung stand `supply = inSeason ? ... : ...`, beide Strings sind wahr. Jede Classic-Zeile bekam den Bestand der aktuellen Saison. Yamal Classic Limited: 590 statt 2.319.
+- **Ursache 2:** In-Season war die neueste Saison des SPIELERS. Bei Spielern ohne aktuelle Karten (letzte Saison 2017 bis 2025) landeten alte Karten in In-Season, rund 2,6 Mio Limited.
+- **Fix:** `lib/supply.mjs` mit `supplyFor(cardSupply, scarcity, eligibility)`. In-Season = neueste Saison, wenn sie nicht aelter als die laufende ist (`currentSeasonStartYear`, Wechsel im Juli, Kalenderjahr-Ligen bleiben korrekt), Classic = alle uebrigen. Test `tools/2026-12-11_supply-test.mjs` mit echten Yamal-Zahlen (Rare Classic 281, SR Classic 29, deckungsgleich mit SorareTerminal).
+- **Lektion:** Eine Variable, die fuer einen Query-String gebaut wird, nie als Boolean weiterverwenden. Und eine Summe pruefen, bevor man sie anzeigt: Classic (fuenf Saisons) kann nicht so gross sein wie In-Season (eine).
+
+## BUG-067 - Super Rare In-Season seit September nie gerechnet: IN_SEASON_SHARE mit Komma (11.12.) - BEHOBEN, Deploy offen
+
+- **Symptom:** `super_rare / in_season`: 0 % der 21.572 Zeilen in den letzten 2 Tagen aktualisiert, kein Supply, 5.225 FMV mit Stand August auf der Seite (z. B. Yamal SR In-Season 5.754,85 EUR). Classic dagegen 100 % frisch.
+- **Ursache:** Railway-Dienst "Updater SR" hat `IN_SEASON_SHARE=0,8` (Limited und Rare: `0.80`). `parseFloat('0,8')` ergibt 0, also `nIn = 0`, jede Batch "in-season 0 / classic 200" (Railway-Logs 11.12.).
+- **Fix:** `parseShare()` in `lib/supply.mjs` akzeptiert Komma und Punkt, faellt bei Unsinn mit Warnung auf den Standard zurueck. Empfohlen zusaetzlich: Wert in Railway auf `0.80` setzen (nur Jonas).
+- **Lektion:** Zahlen aus Umgebungsvariablen nie stumm parsen. Ein Wert, der ein Segment auf null setzt, muss im Log auffallen; hier stand es in jeder Zeile, nur hat niemand hingesehen.

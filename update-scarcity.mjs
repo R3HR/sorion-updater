@@ -4,6 +4,7 @@
 // updated_at zuerst) mischt beide Eligibilities — 1 API-Call pro Zeile.
 import { createClient } from '@supabase/supabase-js';
 import { calculateFMV, CLASSIC_PROFILE } from './lib/fmv.mjs';
+import { supplyFor, parseShare } from './lib/supply.mjs';
 
 const SCARCITY = process.argv[2];
 if (!['limited', 'rare', 'super_rare'].includes(SCARCITY)) {
@@ -30,7 +31,8 @@ const DELAY_MS   = parseInt(process.env.DELAY_MS ?? '2800', 10);
 // täglich (FMV-Halbwertszeit 3 Tage), Classic ist träge (14 Tage) — beide gleich
 // oft zu holen verschenkt Kontingent. 0.75 bei BATCH_SIZE=190 heißt: In-Season
 // täglich durch, Classic alle ~3 Tage.
-const IN_SEASON_SHARE = Math.min(1, Math.max(0, parseFloat(process.env.IN_SEASON_SHARE ?? '0.75')));
+// Komma und Punkt erlaubt: "0,8" in Railway ergab mit parseFloat 0 (BUG-067).
+const IN_SEASON_SHARE = parseShare(process.env.IN_SEASON_SHARE, 0.75);
 // Harte Zeitbremse. Der Cron-Slot ist 5 min; laeuft ein Job darueber hinaus,
 // UEBERSPRINGT Railway den naechsten Tick — der Durchsatz sinkt also, statt zu
 // steigen. Pro Karte fallen ~1,9 s an (sleep + Sorare-Call + 2 Supabase-Writes),
@@ -101,21 +103,10 @@ async function fetchData(playerSlug, eligibility) {
       // die FMV-Formel bleibt bis zur Entscheidung (Jonas) unveraendert.
       const sales = (data?.data?.tokens?.tokenPrices ?? []).map(p => ({ date: p.date, eur: p.amounts.eurCents / 100, deal: p.deal?.__typename ?? null }));
 
-      // Stueckzahl fuer diese Zeile: in_season = aktuelle Saison (hoechstes
-      // startYear), classic = Summe aller frueheren. Kobel Limited: 212 vs 3.182.
-      const supplyRows = data?.data?.player?.cardSupply ?? [];
-      const supplyField = SCARCITY === 'super_rare' ? 'superRare' : SCARCITY;
-      let supply = null, supplySeason = null;
-      if (supplyRows.length) {
-        const years = supplyRows.map(r => r.season?.startYear).filter(y => Number.isFinite(y));
-        if (years.length) {
-          supplySeason = Math.max(...years);
-          supply = inSeason
-            ? (supplyRows.find(r => r.season?.startYear === supplySeason)?.[supplyField] ?? 0)
-            : supplyRows.filter(r => r.season?.startYear < supplySeason)
-                        .reduce((sum, r) => sum + (r[supplyField] ?? 0), 0);
-        }
-      }
+      // Stueckzahl fuer diese Zeile: in_season = aktuelle Saison, classic = Summe
+      // aller uebrigen. Regel und Begruendung in lib/supply.mjs (BUG-066: vorher
+      // bekamen Classic-Zeilen den In-Season-Bestand, weil inSeason ein String ist).
+      const { supply, supplySeason } = supplyFor(data?.data?.player?.cardSupply, SCARCITY, eligibility);
       const floorCents = data?.data?.player?.lowestPriceAnyCard?.liveSingleSaleOffer?.receiverSide?.amounts?.eurCents;
       // Kartenbild der RICHTIGEN Rarity/Eligibility (Backfill hatte Bilder quer kopiert, z. B. Yamal rare mit SR-Bild)
       const cardPic = data?.data?.player?.lowestPriceAnyCard?.pictureUrl ?? null;
