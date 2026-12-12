@@ -989,6 +989,8 @@ Bot fehlt, die vor Rundenzuordnung auf ein ausgelaufenes `planned_end_on` hinwei
 
 ## BUG-043 - essence_value() liefert den Mittelwert, ein einziger Craft dominiert ihn (02.11.) - OFFEN
 
+- **Stand 12.12.:** Die Seite nutzt die Funktion nicht mehr (portfolio.html liest `essence_market_value()`, 776 Rare-Crafts).
+  Offen bleibt sie nur noch fuer den Lineup-Optimizer.
 - **Symptom:** `essence_value()` gibt fuer Rare **73,53 EUR je 1000 Essence** aus (samples 7).
   Das ist als Rechengrundlage unbrauchbar hoch.
 - **Befund:** Es gibt nur 7 Rare-Crafts ueberhaupt. Sechs davon kosteten 1000 Essence und brachten
