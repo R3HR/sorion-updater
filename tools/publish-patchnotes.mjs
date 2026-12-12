@@ -17,12 +17,16 @@
 // Nachtraegliche Korrektur derselben Nachricht (Tippfehler, falscher Verweis):
 //   node --env-file=.env tools/publish-patchnotes.mjs <datei>.md --edit
 //
+// Mit Bild unter dem Text (auch bei --edit wieder angeben, sonst faellt es weg):
+//   ... publish-patchnotes.mjs <datei>.md --image docs/reddit/<bild>.png
+//
 // KANAL-HINWEIS: Der Webhook postet in den Update-Kanal. Fuer Rueckmeldungen
 // hat der Server einen eigenen Kanal — Texte deshalb auf **#feedback**
 // verweisen lassen, nicht auf "hier antworten" (Ansage Jonas 04.09.).
 //
 // Webhook-URL liegt NUR in der lokalen .env (git-ignoriert) — niemals ins Repo.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { basename } from 'node:path';
 
 const HOOK = process.env.DISCORD_PATCH_WEBHOOK;
 if (!HOOK) { console.error('DISCORD_PATCH_WEBHOOK fehlt — mit  node --env-file=.env  starten'); process.exit(1); }
@@ -48,6 +52,21 @@ const payload = {
   }],
 };
 
+// Bild als Anhang, im Embed ueber attachment:// eingebunden
+const imgAt = process.argv.indexOf('--image');
+const image = imgAt > 0 ? process.argv[imgAt + 1] : null;
+if (imgAt > 0 && (!image || !existsSync(image))) { console.error('Bild nicht gefunden:', image); process.exit(1); }
+function request(method) {
+  if (!image) return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) };
+  const name = basename(image).replace(/[^A-Za-z0-9._-]/g, '_');
+  payload.embeds[0].image = { url: `attachment://${name}` };
+  payload.attachments = [{ id: 0, filename: name }];
+  const form = new FormData();
+  form.append('payload_json', JSON.stringify(payload));
+  form.append('files[0]', new Blob([readFileSync(image)], { type: 'image/png' }), name);
+  return { method, body: form };
+}
+
 // ?wait=true laesst Discord die erstellte Nachricht zurueckgeben — nur mit
 // ihrer ID laesst sich ein Post spaeter noch korrigieren (Tippfehler, falscher
 // Verweis). Die ID landet neben der Entwurfsdatei als .msgid.
@@ -57,18 +76,12 @@ if (EDIT) {
   const idFile = file + '.msgid';
   if (!existsSync(idFile)) { console.error('Keine .msgid neben der Datei — die Nachricht wurde nie ueber dieses Skript gepostet.'); process.exit(1); }
   const id = readFileSync(idFile, 'utf8').trim();
-  const r = await fetch(`${HOOK}/messages/${id}`, {
-    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
-  });
+  const r = await fetch(`${HOOK}/messages/${id}`, request('PATCH'));
   if (r.ok) { console.log(`Korrigiert: "${title}" (Nachricht ${id})`); process.exit(0); }
   console.error('Discord antwortete', r.status, await r.text()); process.exit(1);
 }
 
-const res = await fetch(HOOK + '?wait=true', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(payload),
-});
+const res = await fetch(HOOK + '?wait=true', request('POST'));
 if (!res.ok && res.status !== 204) {
   console.error('Discord antwortete', res.status, await res.text());
   process.exit(1);
