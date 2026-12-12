@@ -1230,3 +1230,11 @@ echten Klicks auf 7D, 30D, 1Y.
 - **Ursache:** Railway-Dienst "Updater SR" hat `IN_SEASON_SHARE=0,8` (Limited und Rare: `0.80`). `parseFloat('0,8')` ergibt 0, also `nIn = 0`, jede Batch "in-season 0 / classic 200" (Railway-Logs 11.12.).
 - **Fix:** `parseShare()` in `lib/supply.mjs` akzeptiert Komma und Punkt, faellt bei Unsinn mit Warnung auf den Standard zurueck. Empfohlen zusaetzlich: Wert in Railway auf `0.80` setzen (nur Jonas).
 - **Lektion:** Zahlen aus Umgebungsvariablen nie stumm parsen. Ein Wert, der ein Segment auf null setzt, muss im Log auffallen; hier stand es in jeder Zeile, nur hat niemand hingesehen.
+
+## BUG-068 — Abgelaufene Sitzung: Kopfzeile zeigt weiter „eingeloggt", Trade History leer (11.12.) - BEHOBEN
+
+- **Symptom:** Nach Ablauf der Sitzung stand oben weiter `◉ <SLUG>`, ohne Hinweis und ohne Weg zum Login. Die Trade History blieb für eingeloggte Nutzer leer.
+- **Ursache:** `site-header.js` prüfte nur den gemerkten Slug `sorion_own`. Token-Erneuerung gab es dreimal getrennt (profile/portfolio/rewards). `loadTrades` rief das async `userHeaders()` ohne `await` auf (Rest von BUG-050).
+- **Fix (`f1d1af0` in `sorion-ui`, live):** gemeinsame Sitzungsverwaltung `window.SorionAuth` in `site-header.js`, Hinweisbalken + „Sign in", die drei Seiten angebunden, `await` ergänzt.
+- **Offen:** (a) Inline-Skripte in `index.html`, `accuracy.html`, `rewards.html` lesen den Token noch roh (Fehler werden abgefangen). (b) `Sorion_pro/UI` ist nicht mehr deckungsgleich mit `sorion-ui` (`site-header.js` fehlt dort) - nicht in Richtung `sorion-ui` kopieren. (c) Trade History mit echter Anmeldung nicht gegengeprüft.
+- **Status:** ✅ deployed 2026-12-11
