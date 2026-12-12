@@ -444,7 +444,12 @@ async function main() {
       // Gameplay-Tier (GOAT/STAR/IMPACT/ROSTER/DNP) aendert sich mit der Form
       ...(hasGameplayTier && result.gameplayTier ? { gameplay_tier: result.gameplayTier } : {}),
     };
-    if (migrated) Object.assign(update, calcChanges(hist, fmv, now));
+    // BUG-069: v3.8/v3.9 (12.10. bis 12.12.2026) schrieben bei Rare und SR Fantasiepreise in die
+    // Historie. Als Vergleichsbasis ergaeben sie "-99 %" und damit falsche Flop-Movers.
+    const level = 3 * Math.max(fmv ?? 0, update.avg_sales ?? 0);
+    const cleanHist = SCARCITY === 'limited' ? hist
+      : hist.filter(h => !(h.recorded_at >= '2026-10-11' && h.recorded_at <= '2026-12-13' && Number(h.price) > level));
+    if (migrated) Object.assign(update, calcChanges(cleanHist, fmv, now));
 
     const { error: e } = await supabase.from('card_prices').update(update).eq('id', player.id);
     if (e) { console.warn(`  DB update failed for ${player.player_slug}: ${e.message}`); failed++; }
