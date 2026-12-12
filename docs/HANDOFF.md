@@ -808,7 +808,12 @@ Auftrag aus `Sorion_FMV_Faktoren_Analyst.json` abgearbeitet (Checkpoints 1–3 m
 `manager_cards.buy_type = 'SHARDS'` = gecraftet (12.835 Karten). Craft = Los, daher Erwartungswert (Mittelwert, nicht Median).
 Euro je 1000 Essence am Craft-Tag, Saison 2026/27: Limited 4,31, Rare 13,92, Super Rare ~82 (duenn). Voller Craft = 3000 (Hinweis "Highest Tier" bewusst nicht gerechnet).
 Faellt im Saisonverlauf (Limited Aug 5,75 -> Nov 1,29). Hinweis-Kosten fast egal (nur ~4 % der Crafts 4*/5*).
-**Beschluss 11.12. (noch nicht gebaut):** Essence-Wert taeglich auf der Seite. Korb = Crafts der letzten **180 Tage** (In-Season), bewertet mit dem aktuellen FMV (heute: Limited 1,32, Rare 5,19, SR ~89 duenn). Umsetzung als SQL-Funktion + pg_cron nach dem Preisupdate, Tabelle `essence_value_daily`, **kein Railway-Dienst**. Mindestmenge je Seltenheit (Saisonwechsel), SR mit Hinweis "wenige Daten", Satz in legal.html. Erst still mitlaufen lassen, dann Kachel. Start nach Jonas' Go.
+**✅ Live 12.12.: Essence-Kachel auf der Marktseite** (Limited 1,34 · Rare 4,79 · SR ~25 EUR je 1000). Korb 180 Tage, pg_cron
+`essence_value_daily` 06:05 UTC, Tabelle `essence_value_daily`, Lese-RPC **`essence_market_value()`**. Aelter als 3 Tage = Kachel
+zeigt Striche. Unter 50 Crafts oder 5 Managern kein Wert (Saisonwechsel), unter 200 "few crafts". legal.html 5b ergaenzt.
+NICHT verwechseln mit `essence_value()` (Craft_LOG-Crafts, Rare 73,53 aus 7 Stueck, BUG-043 offen): die nutzt portfolio.html
+fuer die Essence-Verdienste weiterhin. **Offen, Entscheidung Jonas:** Portfolio auf den neuen Wert umstellen.
+**🔴 Offen, Freigabe Jonas: BUG-069** Fantasie-Angebote im FMV (Rare/SR), Fix-Vorschlag v3.10 steht dort.
 
 ## ⚠️ Offene Aktionen für Jonas
 

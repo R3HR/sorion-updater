@@ -1238,3 +1238,23 @@ echten Klicks auf 7D, 30D, 1Y.
 - **Fix (`f1d1af0` in `sorion-ui`, live):** gemeinsame Sitzungsverwaltung `window.SorionAuth` in `site-header.js`, Hinweisbalken + „Sign in", die drei Seiten angebunden, `await` ergänzt.
 - **Offen:** (a) Inline-Skripte in `index.html`, `accuracy.html`, `rewards.html` lesen den Token noch roh (Fehler werden abgefangen). (b) `Sorion_pro/UI` ist nicht mehr deckungsgleich mit `sorion-ui` (`site-header.js` fehlt dort) - nicht in Richtung `sorion-ui` kopieren. (c) Trade History mit echter Anmeldung nicht gegengeprüft.
 - **Status:** ✅ deployed 2026-12-11
+
+## BUG-069 - Fantasie-Angebote ziehen den FMV bei Rare/SR hoch, MLS 3,89 Mio EUR (12.12.) - OFFEN, Fix wartet auf Freigabe
+
+- **Symptom:** Liga-Ranking auf der Startseite: MLS 3,89 Mio EUR (Platz 2: 42.200 EUR). Ursache ist EINE Karte:
+  Jalen Neal, Super Rare In-Season, einziges Angebot 4.000.000 EUR, Verkaeufe um 17,56 EUR, FMV 3.880.000 EUR.
+- **Ursache (Regression aus v3.8, 671d901, 11.10.; in v3.9 auf 0,97 verstaerkt):** Prinzip 9 mischt bei Rare/SR das
+  guenstigste Angebot VOR der alten Schutzregel (Prinzip 2, BUG-010: Floor zieht nur nach unten) in den Verkaufswert.
+  Danach vergleicht die Schutzregel den Floor mit einem Wert, der schon zu 97 % aus dem Floor besteht, und greift nie.
+  Nachgerechnet mit 1 Verkauf zu 17,56 EUR und Angebot 4 Mio: vor v3.8 17,56 EUR, seit v3.9 3.880.000 EUR.
+- **Warum nicht aufgefallen:** Der Backtest zu v3.8/v3.9 misst nur Karten, die verkauft wurden, und den Median. Eine Karte mit
+  Fantasie-Angebot verkauft sich gerade nicht, sie kommt in der Messung nicht vor. Sichtbar wurde es erst am 12.12., weil
+  SR In-Season seit September gar nicht gerechnet wurde (BUG-067, behoben 11.12.).
+- **Umfang:** FMV ueber 5x Verkaufsschnitt: Rare classic 56, Rare in-season 12, SR classic 106, SR in-season 20 Zeilen.
+  Limited ist praktisch nicht betroffen (Floor-Gewicht hoechstens 0,20).
+- **Messung (fmv_accuracy, Manager-Verkaeufe Rare+SR seit 19.10., Verhaeltnis Angebot zu avg_sales_est, Median-Fehler des
+  Angebots):** bis 1,5x 13 % · 1,5-2x 12 % · 2-3x 28 % · 3-5x 118 % · ueber 5x 485 %. Bis 3x traegt das Angebot, darueber nicht.
+- **Fix-Vorschlag (v3.10):** Floor-Gewicht auf 0, wenn das Angebot mehr als das 3-Fache des reinen Verkaufswerts betraegt.
+  Vorher Walk-Forward-Lauf, dazu Change-Guard-Eintrag.
+- **Lektion:** Wer eine Schutzregel bewusst durchbricht, muss den Fall testen, fuer den es sie gibt. Ein Median-Backtest
+  ueber Verkaeufe kann Fantasie-Angebote grundsaetzlich nicht sehen.
