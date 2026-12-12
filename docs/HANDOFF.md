@@ -811,9 +811,12 @@ Faellt im Saisonverlauf (Limited Aug 5,75 -> Nov 1,29). Hinweis-Kosten fast egal
 **✅ Live 12.12.: Essence-Kachel auf der Marktseite** (Limited 1,34 · Rare 4,79 · SR ~25 EUR je 1000). Korb 180 Tage, pg_cron
 `essence_value_daily` 06:05 UTC, Tabelle `essence_value_daily`, Lese-RPC **`essence_market_value()`**. Aelter als 3 Tage = Kachel
 zeigt Striche. Unter 50 Crafts oder 5 Managern kein Wert (Saisonwechsel), unter 200 "few crafts". legal.html 5b ergaenzt.
-NICHT verwechseln mit `essence_value()` (Craft_LOG-Crafts, Rare 73,53 aus 7 Stueck, BUG-043 offen): die nutzt portfolio.html
-fuer die Essence-Verdienste weiterhin. **Offen, Entscheidung Jonas:** Portfolio auf den neuen Wert umstellen.
-**🔴 Offen, Freigabe Jonas: BUG-069** Fantasie-Angebote im FMV (Rare/SR), Fix-Vorschlag v3.10 steht dort.
+**✅ Live 12.12.: portfolio.html rechnet Essence-Verdienste jetzt ebenfalls mit `essence_market_value()`** (Rare 4,79 statt
+73,53 EUR je 1000), gleich wie die Startseite. Die alte `essence_value()` (Craft_LOG) nutzt die Seite nicht mehr, sie bleibt fuer
+den Lineup-Optimizer bestehen.
+**✅ Live 12.12.: FMV v3.10 (BUG-069)**, Fantasie-Angebote zaehlen bei Rare/SR nicht mehr mit. **Nachkontrolle 13.12. nach
+09:20 UTC:** Jalen Neal SR in-season ~3 EUR, MLS wieder im fuenfstelligen Bereich. **Um den 17.12.:** Rare/SR classic mit FMV
+ueber 5x Verkaufsschnitt muss gegen 0 gehen. Wochen-Chip fuer Rare/SR bleibt bis ~21.12. (in-season) / ~24.12. (classic) leer.
 
 ## ⚠️ Offene Aktionen für Jonas
 

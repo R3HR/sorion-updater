@@ -1239,7 +1239,7 @@ echten Klicks auf 7D, 30D, 1Y.
 - **Offen:** (a) Inline-Skripte in `index.html`, `accuracy.html`, `rewards.html` lesen den Token noch roh (Fehler werden abgefangen). (b) `Sorion_pro/UI` ist nicht mehr deckungsgleich mit `sorion-ui` (`site-header.js` fehlt dort) - nicht in Richtung `sorion-ui` kopieren. (c) Trade History mit echter Anmeldung nicht gegengeprüft.
 - **Status:** ✅ deployed 2026-12-11
 
-## BUG-069 - Fantasie-Angebote ziehen den FMV bei Rare/SR hoch, MLS 3,89 Mio EUR (12.12.) - OFFEN, Fix wartet auf Freigabe
+## BUG-069 - Fantasie-Angebote ziehen den FMV bei Rare/SR hoch, MLS 3,89 Mio EUR (12.12.) - FIX LIVE (v3.10, 12.12.), Nachkontrolle offen
 
 - **Symptom:** Liga-Ranking auf der Startseite: MLS 3,89 Mio EUR (Platz 2: 42.200 EUR). Ursache ist EINE Karte:
   Jalen Neal, Super Rare In-Season, einziges Angebot 4.000.000 EUR, Verkaeufe um 17,56 EUR, FMV 3.880.000 EUR.
@@ -1254,7 +1254,18 @@ echten Klicks auf 7D, 30D, 1Y.
   Limited ist praktisch nicht betroffen (Floor-Gewicht hoechstens 0,20).
 - **Messung (fmv_accuracy, Manager-Verkaeufe Rare+SR seit 19.10., Verhaeltnis Angebot zu avg_sales_est, Median-Fehler des
   Angebots):** bis 1,5x 13 % · 1,5-2x 12 % · 2-3x 28 % · 3-5x 118 % · ueber 5x 485 %. Bis 3x traegt das Angebot, darueber nicht.
-- **Fix-Vorschlag (v3.10):** Floor-Gewicht auf 0, wenn das Angebot mehr als das 3-Fache des reinen Verkaufswerts betraegt.
-  Vorher Walk-Forward-Lauf, dazu Change-Guard-Eintrag.
+- **Fix (v3.10, a00ff4a, Freigabe Jonas "mach beides"):** Floor-Gewicht 0, wenn das Angebot ueber dem 3-Fachen des
+  Verkaufsniveaus liegt. Verkaufsniveau = das HOEHERE aus unserem Verkaufswert und dem Schnitt der letzten 10 Verkaeufe.
+  **Abweichung vom Vorschlag** (dort nur unser Verkaufswert): der ist bei duenner Basis oft veraltet, die Regel haette auch
+  gute Angebote verworfen.
+- **Walk-Forward (50.624 Manager-Verkaeufe, `tools/2026-12-12_fantasiepreis-backtest.mjs`), ab 20.11., 874 Faelle mit Angebot
+  ueber 2x Wert, Median / P90 / Anteil ueber 100 % Fehler:** v3.9 31,3 / 175 / 14,8 · **v3.10 31,5 / 115 / 11,0** · nur gegen
+  unseren Wert 38,6 / 93 / 9,6. Alle 21.239 Faelle: Median 21,1 unveraendert, grobe Fehler 7,4 auf 7,2 %.
+  Einschraenkung: Bezugsgroesse nach Ansicht beider Zeitraeume gewaehlt, kein reiner Blindtest.
+- **Dazu:** 24h/7d-Prozente ignorieren Fantasiepunkte der Historie (11.10. bis 13.12.), sonst "-99 %" in den Flop-Movers.
+  Schnittkanten in `market_move` nur fuer Rare/SR (in-season 12.12. + 14.12., classic 12.12. + 17.12.), Limited unberuehrt.
+- **Live-Werte NICHT von Hand korrigiert:** 481 Karten betroffen (Jalen Neal SR 3.880.000 -> 3,06 EUR). Der Updater rechnet
+  in-season in der Nacht 12./13.12. neu, classic bis ~16.12. MLS stimmt erst nach `refresh_market_aggregates` (09:20 UTC).
+- **Bleibt:** `price_history` enthaelt die alten Fantasiepunkte, Preisverlaeufe einzelner Karten zeigen dort eine Spitze.
 - **Lektion:** Wer eine Schutzregel bewusst durchbricht, muss den Fall testen, fuer den es sie gibt. Ein Median-Backtest
   ueber Verkaeufe kann Fantasie-Angebote grundsaetzlich nicht sehen.
