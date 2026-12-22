@@ -373,11 +373,13 @@
 
   function method(R) {
     const weeks = R.leagues.reduce((s, l) => s + l.gws, 0), other = rar === 'rare' ? 'Limited' : 'Rare';
-    document.getElementById('method').innerHTML = `<b>How we got these numbers.</b> ${n0(R.read)} ${RNAME[rar]} lineups from ${weeks} league-weeks of season 26/27.
+    document.getElementById('method').innerHTML = `<b>How we got these numbers.</b> ${n0(R.read)} lineups from ${weeks} league-weeks of season 26/27${rar === 'limited' && R.fromRare ? `, ${n0(R.fromRare)} of them from the Rare leaderboards with every card priced at its Limited value` : ''}.
       ${n0(R.used)} of them have a market price for all five cards and are counted${R.floor ? `; ${n0(R.floor)} of those use the floor price for a card without a market value` : ''}.
       ${n0(R.subbed)} lineups had a sub come on: on the ladder there is no bench, so we removed the sub's points.
-      <br><br><b>What this can't show.</b> These are pure ${RNAME[rar]} lineups. The ladder also lets you mix Limited and Rare cards,
-      a mixed lineup sits somewhere between the Limited and the Rare table. On the ladder you can pick games
+      <br><br>${rar === 'limited'
+        ? '<b>Got Rare cards?</b> On the league ladders a Rare card earns no extra bonus, it scores exactly like the Limited card of the same player. So use this table for Rare and mixed lineups too and count your Rare cards at their Limited value.'
+        : '<b>Pure Rare lineups at Rare prices.</b> On the league ladders Rare cards earn no extra bonus, so the Limited table is the better guide there: count your Rare cards at their Limited value. This table is meant for the Rare-only European ladders, once we add them.'}
+      <br><br><b>What this can't show.</b> On the ladder you can pick games
       from different days, a leaderboard lineup plays one gameweek. The four European ladders are not covered yet: their matching
       leaderboard plays with seven cards, so its scores don't compare. These numbers become exact ladder numbers as soon as we have
       collected enough real ladder lineups.`;

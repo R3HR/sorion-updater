@@ -14,7 +14,10 @@
 import { readdirSync, readFileSync, existsSync } from 'fs';
 const { SUPABASE_URL: U, SUPABASE_SERVICE_KEY: K } = process.env;
 const MIN = 100;
-const RARS = { limited: { dir: './daten/leiter/', name: 'Limited', B: [0, 10, 25, 50, 100, 200, Infinity] }, rare: { dir: './daten/leiter-rare/', name: 'Rare', B: [0, 50, 100, 200, 400, 800, Infinity] } };
+// Limited-Tabelle: Rare-Karten zaehlen wie Limited (Ansage Jonas 22.12.; Rare bringt auf der Leiter keinen Zusatzbonus).
+// Darum fliessen die Rare-Leaderboard-Teams mit ein, ihre Karten zu LIMITED-Preisen derselben Spieler bewertet.
+// Die Rare-Tabelle bleibt rein (nur Rare-Teams, Rare-Preise), gedacht fuer die Europa-Rare-Leitern.
+const RARS = { limited: { dir: './daten/leiter/', extra: ['./daten/leiter-rare/'], name: 'Limited', B: [0, 10, 25, 50, 100, 200, Infinity] }, rare: { dir: './daten/leiter-rare/', name: 'Rare', B: [0, 50, 100, 200, 400, 800, Infinity] } };
 const Z = { england: [320, 360, 380, 400, 430, 450, 550], germany: [320, 360, 380, 420, 440, 470, 550], spain: [320, 360, 380, 420, 440, 470, 550], france: [320, 360, 380, 410, 440, 460, 550],
   portugal: [320, 360, 380, 410, 440, 460], netherlands: [320, 360, 380, 410, 440, 460], jupiler: [320, 360, 380, 410, 440, 460], england_second: [310, 350, 370, 400, 430, 450], scotland: [310, 350, 370, 400, 430, 450], contenders: [320, 360, 380, 420, 440, 470], japan: [320, 360, 380, 400, 430, 450] };
 const N = { england: 'England (Premier League)', germany: 'Bundesliga', spain: 'LaLiga', france: 'Ligue 1', portugal: 'Liga Portugal', netherlands: 'Eredivisie', jupiler: 'Jupiler Pro League', england_second: 'England 2. Liga', scotland: 'Schottland', contenders: 'Contender', japan: 'Japan (J1)' };
@@ -28,7 +31,9 @@ for (const [RAR, cfg] of Object.entries(RARS)) {
 const DIR = new URL(cfg.dir, import.meta.url); if (!existsSync(DIR)) continue;
 const B = cfg.B, BL = B.slice(0, -1).map((v, i) => i === 0 ? `unter ${B[1]} €` : B[i + 1] === Infinity ? `über ${v} €` : `${v} bis ${B[i + 1]} €`), NB = B.length - 1;
 const JR = J.rarities[RAR] = { leagues: [] };
-const dateien = readdirSync(DIR).filter(f => f.endsWith('.json')).map(f => JSON.parse(readFileSync(new URL(f, DIR), 'utf8')));
+const lies = D => readdirSync(D).filter(f => f.endsWith('.json')).map(f => JSON.parse(readFileSync(new URL(f, D), 'utf8')));
+const dateien = lies(DIR), ausRare = (cfg.extra ?? []).map(p => new URL(p, import.meta.url)).filter(existsSync).flatMap(D => lies(D).map(x => ({ ...x, alsLimited: true })));
+const rareElfen = ausRare.reduce((s, x) => s + x.elfen.length, 0); dateien.push(...ausRare);
 const slugs = [...new Set(dateien.flatMap(d => d.elfen.flatMap(e => e[3].map(k => k[0]))).filter(Boolean))];
 const P = new Map(); let mitFloor = 0;
 for (let i = 0; i < slugs.length; i += 150) {
@@ -65,8 +70,8 @@ for (const l of Object.keys(Z)) {
   teil.push(``);
 }
 aus.push(`# ${cfg.name}`, ``, `Elfen gelesen: ${gesamt.toLocaleString('de-DE')}. Ausgewertet: ${(gesamt - raus).toLocaleString('de-DE')} (${(100 * (gesamt - raus) / gesamt).toFixed(1).replace('.', ',')} %), der Rest hat eine Karte ohne FMV und ohne Floor. Mit mindestens einer Karte zum Floor statt FMV bepreist: ${floorElfen.toLocaleString('de-DE')}. Mit Einwechslung (Punkte der Ersatzkarte abgezogen, die Leiter hat keine Bank): ${mitBank.toLocaleString('de-DE')}.`, ``,
-  `Lesart: Anteil der Teams einer Preisklasse, die das Ziel ohne Ersatzbank erreicht haetten. Klein dahinter der 95-%-Bereich. Unter ${MIN} Teams keine Angabe (·). Kosten = heutige Preise der 5 Karten. Nur reine ${cfg.name}-Teams (die Leiter erlaubt Limited und Rare gemischt).`, ``, ...teil);
-Object.assign(JR, { read: gesamt, used: gesamt - raus, floor: floorElfen, subbed: mitBank, bands: B.slice(0, -1).map((v, i) => [v, B[i + 1] === Infinity ? null : B[i + 1]]) });
+  `Lesart: Anteil der Teams einer Preisklasse, die das Ziel ohne Ersatzbank erreicht haetten. Klein dahinter der 95-%-Bereich. Unter ${MIN} Teams keine Angabe (·). Kosten = heutige Preise der 5 Karten. ${cfg.extra ? `Enthaelt ${rareElfen.toLocaleString('de-DE')} Teams aus den Rare-Leaderboards, zu Limited-Preisen bewertet (Rare bringt auf der Leiter keinen Zusatzbonus).` : 'Nur reine Rare-Teams zu Rare-Preisen.'}`, ``, ...teil);
+Object.assign(JR, { fromRare: rareElfen, read: gesamt, used: gesamt - raus, floor: floorElfen, subbed: mitBank, bands: B.slice(0, -1).map((v, i) => [v, B[i + 1] === Infinity ? null : B[i + 1]]) });
 }
 const FREI = process.argv.includes('--free'), DB = process.argv.includes('--db'), heute = new Date().toISOString().slice(0, 10);
 for (const r of Object.values(J.rarities)) r.min = MIN;
