@@ -21,7 +21,7 @@ Sorion = **Trading-Tool** für Sorare (FMV-Marktdaten, Portfolio mit P&L, Manage
 | Market-Harvester | `harvest-market-players.mjs` | Railway, täglich 05:30, `HARVEST_HOURS=26`; Quellen: liveAuctions + liveSingleSaleOffers; triggert danach update-pool/update-prices |
 | Seed (in-season Spieler) | `seed-all-players.mjs` | Railway, manueller Trigger |
 | **Kader-Abgleich** | `sync-club-rosters.mjs` | Railway (`railway-rosters.toml`), Cron **täglich 07:00 UTC** (18.08. von 04:00 verlegt — lag im Updater-Fenster, zusammen ~183 der 200 req/min; freie Stunden 5–15 und 21, 05:30 belegt der Harvester). Transferperiode; nach Deadline Day 01.09. auf wöchentlich `0 7 * * 1` stellen, im Januar-Fenster zurück auf täglich — Entscheidung Jonas 30.07.). Zieht via `football.clubsReady` + `club.activePlayers` ALLE aktiven Spieler und legt fehlende Zeilen mit `updated_at=epoch` an (inkl. Name/Team/Liga/Land/Position). **Clubzahl schwankt** (Testlauf 247, erster echter Lauf 228) — ein Grund fuer den taeglichen Rhythmus. Fuegt nur hinzu, ueberschreibt/loescht nie |
-| Sorion-UI (Markt/Portfolio/Profil/Legal) | `UI/*` kanonisch; **live aus PUBLIC Repo `sorion-ui`** (`C:\craft-log\sorion-ui`) | GitHub Pages → **sorion.pro**. Nach UI-Änderung: nach sorion-ui kopieren + BEIDE Repos pushen. CDN-Cache ~10 Min (`?v=x` zum Sofort-Testen) |
+| Sorion-UI (Markt/Portfolio/Profil/Legal) | **PUBLIC Repo `sorion-ui`** (`C:\craft-log\sorion-ui`), seit 22.12.2026 die EINZIGE Quelle (Entscheidung Jonas) | GitHub Pages → **sorion.pro**. Dort ändern und pushen. `Sorion_pro/UI/` enthält nur noch die interne Statistik-Seite (`stats.html`, `stats.bat`, Schriften). CDN-Cache ~10 Min (`?v=x` zum Sofort-Testen) |
 | CraftLog-UI | `C:\craft-log\Craft_Log UI\` kanonisch; live aus Repo `R3HR/Craft_log` (Clone: `craft_log-repo`) | GitHub Pages → **craftlog.pro**, inkl. `auth/callback.html` (OAuth-Redirect) |
 | Edge Functions (11) | `C:\craft-log\supabase\functions\` | `npx supabase functions deploy <name>` (CLI eingeloggt). sorare-oauth (Actions: user_cards, **user_trades**, login, exchange, refresh, userinfo, cards, link_sorare, card_pull, recent_crafts, **squad_board** neu 20.08.), add-missing-players, get-pool, update-pool, update-prices (Metadaten-only), get-analytics, sorare-proxy, delete-account, **track** (Analytics-Beacon), **sync-portfolio** (Portfolio-Spiegelung mit TTL-Sperre), **squad-poll** (Squad-Manager-Poller via pg_cron alle 10 min + 5-Min-Fenster um die Claim-Frist, neu 21.08.) |
 | DB | Supabase `jxhdlcpdupmkpsoytzes` | `card_prices` (Key: slug×scarcity×eligibility; +`position`, +`league_country` seit 30.07.), `price_history` (+eligibility), `pool_cache`, `fmv_accuracy` (+View `fmv_accuracy_stats`), `market_daily` (Vollmarkt-Tagessnapshot), `manager_sync`/`manager_cards`/`manager_trades` (gespiegelte Portfolios), `analytics_events`, `profiles` (+`sorare_verified`), `watchlist`, `sorare_users` |
@@ -1226,7 +1226,7 @@ nur Saison 26/27 (GW1 ab 31.07.), als Tabelle je Wettbewerb, auf der Seite visua
   **`_pvp` gehoert NICHT dazu** (siehe Falle unten), nur `_pve` (Hot Streak, keine Rangstufen).
 - **Pipeline:** `tools/sync-reward-thresholds.mjs` (idempotent, ueberspringt fertige Spieltage) ->
   Tabelle `reward_thresholds` (Migration `2026-09-04_reward_thresholds.sql`, oeffentlich lesbar) ->
-  `UI/rewards.html` aggregiert clientseitig je Wettbewerb x Rarity (Ø Cash-/Essence-Schwelle mit
+  `sorion-ui/rewards.html` aggregiert clientseitig je Wettbewerb x Rarity (Ø Cash-/Essence-Schwelle mit
   Min-Max, bezahlte Raenge, Top-Score, Lineups, Cash-Trend-Sparkline). Footer-Link auf der Marktseite.
 - **Cron:** `railway-rewards.toml` (taeglich 09:00 UTC) — Railway-Service muss Jonas wie
   Club_Rosters anlegen. Bis dahin manuell: `railway run node tools/sync-reward-thresholds.mjs`.
@@ -1879,7 +1879,7 @@ hinter eine Function mit Service-Key + DB-Cache legen, nicht direkt aus der Seit
   market_daily / fmv_accuracy_daily bleiben bei 05:30 UTC = 07:30 Berlin, gleiches Datum.)
 
 - FMV-Logik nur in `lib/fmv.mjs` (Repo-Root — es gibt keine Ordner-Kopien mehr)
-- UI-Änderung = kanonische Datei + `sorion-ui`/`Craft_log` + `Sorion_pro/UI` synchron pushen
+- UI-Änderung Sorion: nur in `sorion-ui` (keine Kopie mehr, seit 22.12.2026). CraftLog: `Craft_Log UI` und `craft_log-repo` synchron
 - Keine Secrets in Code/Git; Keys mit `sb_`-Präfix sind aktuell, alles mit `eyJ` ist Legacy/tot
 - Neue UI-Texte Englisch (legal.html Deutsch)
 - **Nach JEDER Session: HANDOFF-Stand + BUGS/INCIDENTS aktualisieren** (Verstoß am 22.–26.07. → Jonas musste es anmahnen)

@@ -252,8 +252,7 @@ flowchart TD
 
 <h2>8 · Wie Änderungen live gehen</h2>
 <ol class="steps">
-  <li><strong>Oberfläche:</strong> Datei in <code>Sorion_pro/UI/</code> ändern, nach <code>sorion-ui/</code>
-      kopieren, beide Repos pushen. GitHub Pages liefert nach etwa zehn Minuten aus.</li>
+  <li><strong>Oberfläche:</strong> Datei in <code>sorion-ui/</code> ändern und pushen. GitHub Pages liefert nach etwa zehn Minuten aus.</li>
   <li><strong>Hintergrundjobs:</strong> Push nach <code>main</code> — Railway baut und deployt selbst.</li>
   <li><strong>Serverfunktionen:</strong> <code>npx supabase functions deploy &lt;name&gt;</code>.</li>
   <li><strong>Datenbank:</strong> SQL-Datei in <code>migrations/</code> ablegen und von Hand im SQL-Editor
