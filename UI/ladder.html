@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SORION · Ladder</title>
+<meta name="description" content="Sorare Pro Ladder: your chance to reach each step by team budget, for every league. Estimated from every Limited and Rare leaderboard lineup of season 26/27.">
+<meta name="theme-color" content="#b060ff">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SORION • Sorare Market Intelligence">
+<meta property="og:title" content="Sorare Pro Ladder: What It Takes to Climb Each Step">
+<meta property="og:description" content="Sorare Pro Ladder: your chance to reach each step by team budget, for every league. Estimated from every Limited and Rare leaderboard lineup of season 26/27.">
+<meta property="og:url" content="https://sorion.pro/ladder.html">
+<meta property="og:image" content="https://sorion.pro/og-image.png?v=2">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="SORION: know what your Sorare cards are really worth. Fair values from real sales, market volume, portfolio P&amp;L and reward thresholds.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Sorare Pro Ladder: What It Takes to Climb Each Step">
+<meta name="twitter:description" content="Sorare Pro Ladder: your chance to reach each step by team budget, for every league. Estimated from every Limited and Rare leaderboard lineup of season 26/27.">
+<meta name="twitter:image" content="https://sorion.pro/og-image.png?v=2">
+<meta name="twitter:image:alt" content="SORION: know what your Sorare cards are really worth. Fair values from real sales, market volume, portfolio P&amp;L and reward thresholds.">
+<link rel="canonical" href="https://sorion.pro/ladder.html">
+<!-- Eigenes, cookiefreies Analytics (self-hosted in Supabase) -->
+<script>
+(function(){
+  var URL_='https://jxhdlcpdupmkpsoytzes.supabase.co/functions/v1/track', SITE='sorion';
+  window.track=function(ev){
+    try{
+      fetch(URL_,{method:'POST',keepalive:true,
+        headers:{'Content-Type':'application/json','apikey':'sb_publishable_cplVdUDlMw1S5IcjlwxPTA_Mx8G7016'},
+        body:JSON.stringify({site:SITE,path:location.pathname,event:ev||'pageview',ref:document.referrer||null})
+      }).catch(function(){});
+    }catch(e){}
+  };
+  window.track();
+})();
+</script>
+<link href="fonts/fonts.css" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d1a; --surface: #13131f; --surface2: #1a1a2e; --border: #2a2a45;
+    --purple: #b060ff; --text: #e8e8ff; --text2: #9090c0; --dim: #8888b4;
+    --limited: #ffb830; --rare: #ff5555; --sr: #7090ff; --up: #00f5a0; --down: #ff2d78;
+    /* Geldscheingruen fuer alles, was Cash ist (Ansage Jonas 09.09.). Bewusst
+       gedeckt statt neon: --up leuchtet und ist fuer Kursbewegungen reserviert. */
+    --cash: #85bb65;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--bg); color: var(--text); font-family: 'Exo 2', sans-serif; line-height: 1.7; }
+  .wrap { max-width: 1600px; margin: 0 auto; padding: 0 32px 80px; }
+  /* Fliesstext bleibt lesbar schmal, Tabelle und Kacheln nutzen die Breite */
+  .wrap > p, .wrap > ul, .note, .upsell { max-width: 940px; }
+  a { color: var(--purple); }
+  h1 { font-family: 'Orbitron', monospace; font-size: 22px; margin-bottom: 10px; }
+  h2 { font-family: 'Orbitron', monospace; font-size: 15px; color: var(--purple); margin: 36px 0 12px; }
+  p, li { font-size: 14px; color: var(--text2); margin-bottom: 10px; }
+  .back { font-family: 'Share Tech Mono', monospace; font-size: 12px; display: inline-block; margin-bottom: 24px; padding: 10px 6px; margin-left: -6px; }
+  .sub { font-family: 'Share Tech Mono', monospace; font-size: 11px; color: var(--text2); letter-spacing: .12em; text-transform: uppercase; margin-bottom: 28px; }
+  .mono { font-family: 'Share Tech Mono', monospace; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 18px 0 14px; }
+  .btn { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; color: var(--text2);
+         font-family: 'Share Tech Mono', monospace; font-size: 11px; letter-spacing: .1em; padding: 9px 14px; cursor: pointer; }
+  .btn:hover { border-color: var(--purple); color: var(--purple); }
+  .btn.active { border-color: var(--purple); color: var(--purple); background: rgba(176,96,255,.08); }
+  .btn.ltd.active { border-color: var(--limited); color: var(--limited); background: rgba(255,184,48,.08); }
+  .btn.rar.active { border-color: var(--rare); color: var(--rare); background: rgba(255,85,85,.08); }
+  .btn.sr.active  { border-color: var(--sr); color: var(--sr); background: rgba(112,144,255,.08); }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 18px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+  .kpi small { display: block; font-family: 'Share Tech Mono', monospace; font-size: 9px; letter-spacing: .15em;
+               text-transform: uppercase; color: var(--dim); margin-bottom: 4px; }
+  .kpi b { font-family: 'Orbitron', monospace; font-size: 17px; font-weight: 700; }
+
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; min-width: 760px; }
+  th, td { padding: 11px 12px; text-align: left; font-size: 13px; white-space: nowrap; }
+  thead th { font-family: 'Share Tech Mono', monospace; font-size: 10px; letter-spacing: .12em; text-transform: uppercase;
+             color: var(--text2); background: var(--surface2); border-bottom: 1px solid var(--border); cursor: pointer; user-select: none; }
+  /* Sortierte Spalte bleibt farblich wie alle anderen (Ansage Jonas 09.09.), erkennbar
+     nur an einem dezenten Strich. Farbe im Kopf war vorher doppelt belegt: einmal als
+     Sortier-Hinweis, einmal als Cash-Akzent, das sah zusammengewuerfelt aus. */
+  thead th.sorted { color: var(--text2); box-shadow: inset 0 -2px 0 var(--purple); }
+  tbody tr + tr td { border-top: 1px solid var(--border); }
+  tbody tr:hover td { background: rgba(176,96,255,.04); }
+  td.num { text-align: right; font-family: 'Share Tech Mono', monospace; }
+  th.num { text-align: right; }
+  td .rng { color: var(--dim); font-size: 10px; margin-left: 4px; }
+  .cash { color: var(--cash); } .ess { color: var(--purple); }
+  /* Pro-Gate: der Wert kommt gar nicht erst vom Server (Migration
+     2026-09-06_user_tiers_feature_access.sql) — hier steht nur ein Platzhalter. */
+  .lockv { filter: blur(4px); user-select: none; color: var(--cash); opacity: .75; }
+  .lock-ico { margin-left: 5px; opacity: .8; }
+  .pro-chip { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px;
+              background: rgba(176,96,255,.15); border: 1px solid var(--purple); color: var(--purple);
+              font-family: 'Share Tech Mono', monospace; font-size: 9px; letter-spacing: .1em; }
+  .upsell { background: linear-gradient(135deg, rgba(176,96,255,.12), rgba(176,96,255,.03));
+            border: 1px solid var(--purple); border-radius: 8px; padding: 14px 18px; margin: 16px 0;
+            font-size: 13px; color: var(--text2); }
+  .upsell b { color: var(--text); font-family: 'Orbitron', monospace; font-size: 13px; }
+  /* Gutschein-Hinweis: der Grund, warum gerade niemand zahlen muss. Bewusst
+     abgesetzt, damit er nicht als Fussnote im Fliesstext untergeht. */
+  .voucher { margin-top: 12px; padding: 12px 14px; border-radius: 6px;
+             background: rgba(133,187,101,.10); border: 1px solid rgba(133,187,101,.55);
+             display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .voucher b { color: var(--cash); font-size: 12px; letter-spacing: .06em; }
+  .voucher span { color: var(--text2); font-size: 13px; }
+  .voucher a.dc { margin-left: auto; white-space: nowrap; text-decoration: none;
+                  font-family: 'Orbitron', monospace; font-size: 11px; font-weight: 700;
+                  letter-spacing: .1em; text-transform: uppercase;
+                  color: #0d0d1a; background: var(--cash); border-radius: 5px; padding: 9px 16px;
+                  transition: all .15s; }
+  .voucher a.dc:hover { box-shadow: 0 0 18px rgba(133,187,101,.5); transform: translateY(-1px); }
+  @media (max-width: 620px) { .voucher a.dc { margin-left: 0; } }
+  .comp { font-weight: 600; }
+  /* Erklaerungen beim Verweilen ueber Spaltenkoepfen (06.10.2026, Wunsch Jonas) */
+  th[data-tip] { text-decoration: underline dotted rgba(144,144,192,.55); text-underline-offset: 4px; }
+  .tip { position: fixed; z-index: 60; max-width: 300px; padding: 10px 12px; border-radius: 6px;
+         background: var(--surface2); border: 1px solid var(--purple); color: var(--text);
+         font-family: 'Exo 2', sans-serif; font-size: 12px; line-height: 1.5; letter-spacing: 0;
+         text-transform: none; font-weight: 400; box-shadow: 0 6px 24px rgba(0,0,0,.45);
+         pointer-events: none; opacity: 0; transition: opacity .12s; }
+  .tip.on { opacity: 1; }
+  /* Liga in der Haupttabelle anklickbar: oeffnet ihre Top-Verdiener weiter unten */
+  #tbody td.comp { cursor: pointer; }
+  #tbody td.comp:hover { color: var(--purple); }
+
+  /* ── Top-Verdiener (02.10.2026) ── */
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn:disabled:hover { border-color: var(--border); color: var(--text2); }
+  .btn.cashk.active { border-color: var(--cash); color: var(--cash); background: rgba(133,187,101,.10); }
+  .btn.essk.active  { border-color: var(--purple); color: var(--purple); background: rgba(176,96,255,.08); }
+  .soon { font-size: 9px; letter-spacing: .1em; margin-left: 4px; padding: 1px 5px; border-radius: 4px;
+          border: 1px solid var(--border); color: var(--dim); }
+  .sel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; color: var(--text);
+         font-family: 'Share Tech Mono', monospace; font-size: 12px; letter-spacing: .05em;
+         padding: 9px 12px; min-width: 220px; cursor: pointer; }
+  .sel:hover, .sel:focus { border-color: var(--purple); outline: none; }
+  #earn-body td a { color: var(--text); text-decoration: none; }
+  #earn-body td a:hover { color: var(--purple); }
+  .earn-pos { color: var(--dim); }
+  .spark { vertical-align: middle; }
+  .empty { padding: 26px; text-align: center; font-family: 'Share Tech Mono', monospace; font-size: 12px; color: var(--text2); }
+  .note { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--purple);
+          border-radius: 8px; padding: 14px 18px; margin-top: 24px; font-size: 13px; color: var(--text2); }
+  @media (max-width: 720px) { .wrap { padding: 28px 14px 60px; } th, td { padding: 9px 8px; font-size: 12px; } }
+
+  /* ── Kopfbereich wie auf der Marktseite ─────────────────────────
+     Uebernommen aus index.html, damit Unterseiten nicht wie eine
+     fremde Seite wirken (Ansage Jonas 07.09.). */
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px,
+      rgba(176,96,255,0.015) 2px, rgba(176,96,255,0.015) 4px);
+  }
+  body::after {
+    content: ''; position: fixed; top: -200px; right: -200px;
+    width: 600px; height: 600px; pointer-events: none; z-index: 0;
+    background: radial-gradient(circle, rgba(176,96,255,0.12) 0%, transparent 70%);
+    animation: pulse-glow 4s ease-in-out infinite;
+  }
+  @keyframes pulse-glow { 0%, 100% { opacity: .6; } 50% { opacity: 1; } }
+  .wrap { position: relative; z-index: 1; }
+
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 24px 0; border-bottom: 1px solid var(--border);
+    margin-bottom: 32px; position: relative; flex-wrap: wrap; gap: 14px;
+  }
+  header::after {
+    content: ''; position: absolute; bottom: -1px; left: 0; height: 1px; width: 40%;
+    background: linear-gradient(90deg, var(--purple), transparent);
+    animation: scan-line 3s ease-in-out infinite;
+  }
+  @keyframes scan-line {
+    0% { width: 0%; opacity: 1; } 50% { width: 60%; opacity: .8; } 100% { width: 100%; opacity: 0; }
+  }
+  .logo { display: flex; align-items: center; gap: 14px; text-decoration: none; }
+  .logo-mark {
+    font-family: 'Orbitron', monospace; font-size: 38px; font-weight: 900;
+    letter-spacing: 4px; color: var(--text); text-shadow: 0 0 20px rgba(176,96,255,0.5);
+  }
+  .logo-cursor { color: var(--purple); animation: logoblink 1.2s steps(2) infinite; }
+  @keyframes logoblink { 50% { opacity: 0; } }
+  .logo-sub {
+    font-size: 9px; letter-spacing: .3em; color: var(--purple); text-transform: uppercase;
+    font-family: 'Share Tech Mono', monospace; opacity: .8;
+  }
+  .nav-links { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+  .nav-link {
+    font-size: 12px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase;
+    color: var(--text2); text-decoration: none; padding: 12px 6px; margin: -12px -6px;
+    transition: color .2s;
+  }
+  .nav-link:hover { color: var(--purple); }
+  .nav-link.active { color: var(--text); }
+  .nav-support {
+    font-family: 'Share Tech Mono', monospace; font-size: 12px; letter-spacing: .1em;
+    text-transform: uppercase; cursor: pointer; color: #b060ff;
+    background: rgba(176,96,255,.10); border: 1px solid rgba(176,96,255,.55);
+    border-radius: 6px; padding: 10px 16px; white-space: nowrap; transition: all .15s;
+  }
+  .nav-support:hover {
+    background: #b060ff; color: #0d0d1a; border-color: #b060ff;
+    box-shadow: 0 0 18px rgba(176,96,255,.4); transform: translateY(-1px);
+  }
+  .nav-cta {
+    background: transparent; border: 1px solid var(--purple); color: var(--purple);
+    font-family: 'Orbitron', monospace; font-size: 10px; font-weight: 700;
+    letter-spacing: .15em; text-transform: uppercase; text-decoration: none;
+    padding: 9px 18px; border-radius: 4px; transition: all .2s; white-space: nowrap;
+  }
+  .nav-cta:hover { background: var(--purple); color: var(--bg); box-shadow: 0 0 20px var(--purple); }
+  @media (max-width: 720px) {
+    .logo-mark { font-size: 20px; letter-spacing: 2px; }
+    .logo-sub { display: none; }
+    .nav-links { gap: 14px; }
+    header { padding: 16px 0; margin-bottom: 22px; }
+  }
+  @media (max-width: 480px) {
+    .logo-mark { font-size: 18px; }
+  }
+</style>
+<style>
+  /* ── Ladder (Entwurf 21.12.2026) ── */
+  /* Seltenheitsschalter: immer in der eigenen Farbe, aktiv gefuellt */
+  .rtog .btn.ltd { color: var(--limited); border-color: rgba(255,184,48,.35); }
+  .rtog .btn.rar { color: var(--rare); border-color: rgba(255,85,85,.35); }
+  .rtog .btn.ltd:hover, .rtog .btn.ltd.active { border-color: var(--limited); background: rgba(255,184,48,.14); }
+  .rtog .btn.rar:hover, .rtog .btn.rar.active { border-color: var(--rare); background: rgba(255,85,85,.14); }
+  .rtog .btn.active { font-weight: bold; }
+  td.cell { text-align: right; font-family: 'Share Tech Mono', monospace; }
+  td.cell .rng { display: block; margin: 0; font-size: 10px; color: var(--dim); }
+  td.na { text-align: right; color: var(--dim); font-family: 'Share Tech Mono', monospace; }
+  th .rw { display: block; font-size: 9px; letter-spacing: .08em; color: var(--dim); text-transform: none; }
+  th .rw.c { color: var(--cash); } th .rw.e { color: var(--purple); }
+  .rw-cash { color: var(--cash); } .rw-ess { color: var(--purple); }
+  .legend { font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--text2); letter-spacing: .06em; margin: 8px 0 0; }
+  .kpi .kx { display: block; font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--dim); }
+  .pill { display: inline-block; padding: 1px 7px; border-radius: 4px; border: 1px solid var(--border); font-family: 'Share Tech Mono', monospace; font-size: 10px; color: var(--text2); }
+</style>
+</head>
+<body>
+<script src="site-header.js"></script>
+<div class="wrap">
+  <h1>Ladder</h1>
+  <div class="sub">// what it takes to climb, season 26/27</div>
+
+  <p>The <strong>Ladder</strong> is Sorare's Pro career mode. There is no ranking and no rival:
+     every step has a fixed score. Reach it and you climb one step and collect its reward.
+     Each league has its own ladder with six or seven steps, and you can enter up to four lineups per step.
+     The ladder takes Limited and Rare cards, Super Rare cards are not allowed.</p>
+
+  <p>Ladder lineups can't be read back once a reward is claimed, so these numbers are an
+     <strong>estimate from the league leaderboards</strong>: we take every lineup of the matching
+     Limited or Rare leaderboard this season (same core rules: five cards, a captain, at least four
+     in-season cards) and score it as a ladder lineup, <strong>without the two subs</strong> a
+     leaderboard allows. Each lineup's five cards are priced at today's market value.</p>
+
+  <div class="controls rtog">
+    <select class="sel" id="league-sel" aria-label="League" onchange="setLeague(this.value)"></select>
+    <button class="btn ltd" data-r="limited" onclick="setRarity('limited')">◆ Limited</button>
+    <button class="btn rar" data-r="rare" onclick="setRarity('rare')">◆ Rare</button>
+    <span class="mono" id="asof" style="margin-left:auto;font-size:10px;color:var(--text2);letter-spacing:.1em"></span>
+  </div>
+  <div class="kpis" id="kpis"></div>
+
+  <h2>// Steps</h2>
+  <div class="table-wrap">
+    <table aria-label="Ladder steps" style="min-width:640px">
+      <thead><tr>
+        <th data-tip="The step on this league's ladder.">Step</th>
+        <th data-tip="The score a lineup needs to clear this step." class="num">Target</th>
+        <th data-tip="What Sorare pays for clearing this step." class="num">Reward</th>
+        <th data-tip="Share of all analysed lineups that would have reached this score without subs. In brackets: how many lineups." class="num">Reached by</th>
+        <th data-tip="What the lineups that reached it cost: the median, all five cards at today's market value. Shown from 100 lineups." class="num">Team cost</th>
+      </tr></thead>
+      <tbody id="steps"><tr><td colspan="5" class="empty">// loading…</td></tr></tbody>
+    </table>
+  </div>
+
+  <h2>// Your chance by budget</h2>
+  <p>Find the row that matches what your five cards are worth today, then read across: that is the
+     share of lineups in that price range that would have cleared the step.</p>
+  <div class="table-wrap">
+    <table aria-label="Chance per step by team cost">
+      <thead id="chance-head"></thead>
+      <tbody id="chance"><tr><td class="empty">// loading…</td></tr></tbody>
+    </table>
+  </div>
+  <div class="legend" id="legend"></div>
+
+  <div class="note" id="method"></div>
+</div>
+
+<script>
+  const KEY = 'sb_publishable_cplVdUDlMw1S5IcjlwxPTA_Mx8G7016';
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const n0 = v => v == null ? '·' : Math.round(v).toLocaleString('en-GB');
+  const pc = p => { const v = 100 * p; return v === 0 ? '0 %' : v < 1 ? v.toFixed(1) + ' %' : Math.round(v) + ' %'; };
+  const band = b => b.to == null ? `over €${b.from}` : b.from === 0 ? `under €${b.to}` : `€${b.from} to €${b.to}`;
+  const rwClass = r => /essence/.test(r) ? 'e' : 'c';
+  const RCOL = { limited: '255,184,48', rare: '255,85,85' }, RNAME = { limited: 'Limited', rare: 'Rare' };
+  let data = null, rar = 'limited', key = 'england', cur = null;
+
+  function setLeague(k) { key = k; render(); }
+  function setRarity(r) { if (r !== 'limited' && r !== 'rare') return; rar = r; render(); }
+
+  function render() {
+    document.querySelectorAll('.rtog .btn[data-r]').forEach(b => b.classList.toggle('active', b.dataset.r === rar));
+    const sel = document.getElementById('league-sel');
+    if (![...sel.options].some(o => o.value === key)) key = sel.options[0].value;
+    sel.value = key;
+    history.replaceState(null, '', '?league=' + encodeURIComponent(key) + (rar === 'limited' ? '' : '&rarity=' + rar));
+    const R = data.rarities[rar];
+    cur = R?.leagues.find(l => l.key === key);
+    if (!cur) {
+      const msg = R ? 'no ' + RNAME[rar] + ' data for this league yet' : RNAME[rar] + ' lineups are still being collected';
+      document.getElementById('kpis').innerHTML = '';
+      document.getElementById('steps').innerHTML = `<tr><td colspan="5" class="empty">// ${msg}</td></tr>`;
+      document.getElementById('chance-head').innerHTML = '';
+      document.getElementById('chance').innerHTML = `<tr><td class="empty">// ${msg}</td></tr>`;
+      document.getElementById('legend').textContent = '';
+      document.getElementById('method').innerHTML = '';
+      return;
+    }
+    method(R);
+    const l = cur, s1 = l.steps[0], top = [...l.steps].reverse().find(s => s.made > 0);
+    document.getElementById('kpis').innerHTML = `
+      <div class="kpi"><small>Lineups analysed</small><b>${n0(l.teams)}</b></div>
+      <div class="kpi"><small>Gameweeks</small><b>${l.gws}</b></div>
+      <div class="kpi"><small>Step 1 (${s1.target} pts) reached by</small><b>${pc(s1.made / l.teams)}</b></div>
+      <div class="kpi"><small>Highest step anyone reached</small><b>${top ? 'Step ' + (l.steps.indexOf(top) + 1) : '·'}</b><span class="kx">${top ? top.target + ' pts · ' + n0(top.made) + ' lineups' : ''}</span></div>`;
+    document.getElementById('steps').innerHTML = l.steps.map((s, i) => `<tr>
+      <td>Step ${i + 1}</td>
+      <td class="num">${s.target}</td>
+      <td class="num ${rwClass(s.reward) === 'e' ? 'rw-ess' : 'rw-cash'}">${esc(s.reward)}</td>
+      <td class="num">${pc(s.made / l.teams)} <span class="rng">(${n0(s.made)})</span></td>
+      <td class="num">${s.median == null ? '<span class="rng">too few</span>' : '€' + n0(s.median)}</td></tr>`).join('');
+    document.getElementById('chance-head').innerHTML = `<tr>
+      <th data-tip="What the five ${RNAME[rar]} cards of a lineup are worth at today's market value.">Team cost</th>
+      <th data-tip="How many ${RNAME[rar]} lineups of this season fall into this price range." class="num">Lineups</th>
+      ${l.steps.map((s, i) => `<th class="num" data-tip="Step ${i + 1}: ${s.target} points. Reward: ${esc(s.reward)}.">${s.target}<span class="rw ${rwClass(s.reward)}">${esc(s.reward)}</span></th>`).join('')}</tr>`;
+    document.getElementById('chance').innerHTML = l.bands.map(b => `<tr>
+      <td>${band(b)}</td><td class="num">${n0(b.n)}</td>
+      ${b.cells.map(c => c == null ? '<td class="na">·</td>'
+        : `<td class="cell" style="background:rgba(${RCOL[rar]},${(0.04 + 0.34 * c.p).toFixed(3)})">${pc(c.p)}<span class="rng">${pc(c.lo).replace(' %', '')} to ${pc(c.hi)}</span></td>`).join('')}</tr>`).join('');
+    document.getElementById('legend').textContent = `Small numbers: the range the true value lies in with 95 % confidence. · = fewer than ${data.min} lineups in this price range, no figure.`;
+  }
+
+  function method(R) {
+    const weeks = R.leagues.reduce((s, l) => s + l.gws, 0), other = rar === 'rare' ? 'Limited' : 'Rare';
+    document.getElementById('method').innerHTML = `<b>How we got these numbers.</b> ${n0(R.read)} ${RNAME[rar]} lineups from ${weeks} league-weeks of season 26/27.
+      ${n0(R.used)} of them have a market price for all five cards and are counted${R.floor ? `; ${n0(R.floor)} of those use the floor price for a card without a market value` : ''}.
+      ${n0(R.subbed)} lineups had a sub come on: on the ladder there is no bench, so we removed the sub's points.
+      <br><br><b>What this can't show.</b> These are pure ${RNAME[rar]} lineups. The ladder also lets you mix Limited and Rare cards,
+      a mixed lineup sits somewhere between the Limited and the Rare table. On the ladder you can pick games
+      from different days, a leaderboard lineup plays one gameweek. The four European ladders are not covered yet: their matching
+      leaderboard plays with seven cards, so its scores don't compare. These numbers become exact ladder numbers as soon as we have
+      collected enough real ladder lineups.`;
+  }
+
+  (async () => {
+    try {
+      // ENTWURF: liest die Datei aus prototypes/leiter-auswertung.mjs --json. Fuer live: Quelle festlegen (Tabelle/RPC).
+      const r = await fetch('ladder-data.json', { cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status);
+      data = await r.json();
+      document.getElementById('league-sel').innerHTML = (data.rarities.limited || Object.values(data.rarities)[0]).leagues.map(l => `<option value="${l.key}">${esc(l.name)}</option>`).join('');
+      document.getElementById('asof').textContent = '// as of ' + data.asOf;
+      const q = new URLSearchParams(location.search);
+      key = q.get('league') || 'england'; rar = q.get('rarity') === 'rare' ? 'rare' : 'limited';
+      render();
+    } catch (e) {
+      document.getElementById('steps').innerHTML = `<tr><td colspan="5" class="empty">// data not available yet</td></tr>`;
+    }
+  })();
+
+  // Spaltenerklaerung nach kurzem Verweilen, wie auf rewards.html
+  (() => {
+    const tip = document.createElement('div');
+    tip.className = 'tip'; tip.setAttribute('role', 'tooltip');
+    document.body.appendChild(tip);
+    let timer = null, curTh = null;
+    const hide = () => { clearTimeout(timer); timer = null; curTh = null; tip.classList.remove('on'); };
+    const show = th => {
+      tip.textContent = th.dataset.tip;
+      tip.style.left = '0px'; tip.style.top = '0px';
+      const r = th.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+      let x = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8)), y = r.bottom + 8;
+      if (y + h > innerHeight - 8) y = r.top - h - 8;
+      tip.style.left = x + 'px'; tip.style.top = y + 'px'; tip.classList.add('on');
+    };
+    document.addEventListener('mouseover', e => { const th = e.target.closest('th[data-tip]'); if (th === curTh) return; hide(); if (!th) return; curTh = th; timer = setTimeout(() => show(th), 450); });
+    document.addEventListener('mouseleave', hide);
+    document.addEventListener('click', hide, true);
+    addEventListener('scroll', hide, { passive: true });
+  })();
+</script>
+<script>
+  // Kopf-Knopf zeigt den eigenen Managernamen, sobald er verknuepft ist.
+  // 'sorion_own' ist der EIGENE Manager, nicht der zuletzt angesehene (BUG-014).
+  (async () => {
+    const b = document.getElementById('btn-profile');
+    if (!b) return;
+    const paint = s => {
+      b.textContent = s ? '◉ ' + String(s).toUpperCase() : '◉ Profile';
+      b.href = s ? 'portfolio.html?manager=' + encodeURIComponent(s) : 'profile.html';
+    };
+    paint(localStorage.getItem('sorion_own'));
+    let session = null;
+    try { session = JSON.parse(localStorage.getItem('sorion_session') || 'null'); } catch {}
+    if (!session?.access_token) return;
+    try {
+      const H = { 'apikey': KEY, 'Authorization': 'Bearer ' + session.access_token };
+      const me = await fetch('https://jxhdlcpdupmkpsoytzes.supabase.co' + '/auth/v1/user', { headers: H });
+      if (!me.ok) return;
+      const id = (await me.json()).id;
+      const pr = await fetch('https://jxhdlcpdupmkpsoytzes.supabase.co' + '/rest/v1/profiles?user_id=eq.' + id + '&select=sorare_slug', { headers: H });
+      const slug = pr.ok ? (await pr.json())?.[0]?.sorare_slug : null;
+      if (slug) { localStorage.setItem('sorion_own', String(slug).toLowerCase()); paint(slug); }
+    } catch {}
+  })();
+</script>
+<script src="discord.js" defer></script>
+<script src="support.js" defer></script>
+<script src="a11y.js" defer></script>
+</body>
+</html>
