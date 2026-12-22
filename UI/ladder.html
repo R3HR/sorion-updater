@@ -275,15 +275,30 @@
         <th data-tip="The score a lineup needs to clear this step." class="num">Target</th>
         <th data-tip="What Sorare pays for clearing this step." class="num">Reward</th>
         <th data-tip="Share of all analysed lineups that would have reached this score without subs. In brackets: how many lineups." class="num">Reached by</th>
-        <th data-tip="What the lineups that reached it cost: the median, all five cards at today's market value. Shown from 100 lineups." class="num">Team cost</th>
+        <th data-tip="What the lineups that reached it cost: the median, all five cards at today's market value. Shown from 100 lineups." class="num">Team cost<span class="pro-chip pro-only" style="display:none">PRO</span></th>
       </tr></thead>
       <tbody id="steps"><tr><td colspan="5" class="empty">// loading…</td></tr></tbody>
     </table>
   </div>
 
-  <h2>// Your chance by budget</h2>
+  <h2>// Your chance by budget<span class="pro-chip pro-only" style="display:none">PRO</span></h2>
   <p>Find the row that matches what your five cards are worth today, then read across: that is the
      share of lineups in that price range that would have cleared the step.</p>
+  <div class="upsell" id="upsell" style="display:none">
+    <b>Team cost and your chance by budget are a Pro feature.</b><br>
+    With Pro you see what the lineups that cleared each step cost, and your chance per step for every price range.
+    Everything else on this page stays free: steps, targets, rewards and how many lineups reached them.
+    <div class="voucher">
+      <b>Free while Pro is being built</b>
+      <span>Pro is still a work in progress, so there is no reason to pay for it yet.
+        Grab a voucher code in our Discord and unlock it for 30 days, no strings attached.</span>
+      <a class="dc" href="https://discord.gg/ZMvVEE8QvZ" target="_blank" rel="noopener">Get the code</a>
+    </div>
+    <div style="margin-top:10px;font-size:12px;color:var(--text2)">
+      Want to back SORION? <a href="#" onclick="openPro();return false">Become a Pro-Supporter for €5/month</a>.
+      One-time tips don't unlock Pro.
+    </div>
+  </div>
   <div class="table-wrap">
     <table aria-label="Chance per step by team cost">
       <thead id="chance-head"></thead>
@@ -303,7 +318,10 @@
   const band = b => b.to == null ? `over €${b.from}` : b.from === 0 ? `under €${b.to}` : `€${b.from} to €${b.to}`;
   const rwClass = r => /essence/.test(r) ? 'e' : 'c';
   const RCOL = { limited: '255,184,48', rare: '255,85,85' }, RNAME = { limited: 'Limited', rare: 'Rare' };
-  let data = null, rar = 'limited', key = 'england', cur = null;
+  let data = null, rar = 'limited', key = 'england', cur = null, staleSession = false;
+  const LOCK = '<span class="lockv">000</span><span class="lock-ico">🔒</span>';
+  const BASE = 'https://jxhdlcpdupmkpsoytzes.supabase.co/rest/v1';
+  async function authToken() { try { return window.SorionAuth ? await SorionAuth.token() : null; } catch { return null; } }
 
   function setLeague(k) { key = k; render(); }
   function setRarity(r) { if (r !== 'limited' && r !== 'rare') return; rar = r; render(); }
@@ -338,16 +356,19 @@
       <td class="num">${s.target}</td>
       <td class="num ${rwClass(s.reward) === 'e' ? 'rw-ess' : 'rw-cash'}">${esc(s.reward)}</td>
       <td class="num">${pc(s.made / l.teams)} <span class="rng">(${n0(s.made)})</span></td>
-      <td class="num">${s.median == null ? '<span class="rng">too few</span>' : '€' + n0(s.median)}</td></tr>`).join('');
+      <td class="num">${!data.pro ? LOCK : s.median == null ? '<span class="rng">too few</span>' : '€' + n0(s.median)}</td></tr>`).join('');
     document.getElementById('chance-head').innerHTML = `<tr>
       <th data-tip="What the five ${RNAME[rar]} cards of a lineup are worth at today's market value.">Team cost</th>
       <th data-tip="How many ${RNAME[rar]} lineups of this season fall into this price range." class="num">Lineups</th>
       ${l.steps.map((s, i) => `<th class="num" data-tip="Step ${i + 1}: ${s.target} points. Reward: ${esc(s.reward)}.">${s.target}<span class="rw ${rwClass(s.reward)}">${esc(s.reward)}</span></th>`).join('')}</tr>`;
     document.getElementById('chance').innerHTML = l.bands.map(b => `<tr>
-      <td>${band(b)}</td><td class="num">${n0(b.n)}</td>
-      ${b.cells.map(c => c == null ? '<td class="na">·</td>'
+      <td>${band(b)}</td><td class="num">${data.pro ? n0(b.n) : LOCK}</td>
+      ${!data.pro ? l.steps.map(() => '<td class="num">' + LOCK + '</td>').join('') : b.cells.map(c => c == null ? '<td class="na">·</td>'
         : `<td class="cell" style="background:rgba(${RCOL[rar]},${(0.04 + 0.34 * c.p).toFixed(3)})">${pc(c.p)}<span class="rng">${pc(c.lo).replace(' %', '')} to ${pc(c.hi)}</span></td>`).join('')}</tr>`).join('');
-    document.getElementById('legend').textContent = `Small numbers: the range the true value lies in with 95 % confidence. · = fewer than ${data.min} lineups in this price range, no figure.`;
+    document.querySelectorAll('.pro-only').forEach(e => e.style.display = data.pro ? 'none' : '');
+    document.getElementById('upsell').style.display = data.pro ? 'none' : '';
+    if (staleSession) document.getElementById('upsell').innerHTML = '<b>Your session has expired.</b><br>Sign in again to see the Pro parts. <a href="profile.html">Go to profile</a>';
+    document.getElementById('legend').textContent = !data.pro ? '' : `Small numbers: the range the true value lies in with 95 % confidence. · = fewer than ${data.min} lineups in this price range, no figure.`;
   }
 
   function method(R) {
@@ -364,10 +385,20 @@
 
   (async () => {
     try {
-      // ENTWURF: liest die Datei aus prototypes/leiter-auswertung.mjs --json. Fuer live: Quelle festlegen (Tabelle/RPC).
-      const r = await fetch('ladder-data.json', { cache: 'no-store' });
-      if (!r.ok) throw new Error(r.status);
-      data = await r.json();
+      // Ueber die RPC: das Pro-Gate sitzt im Server (ladder_data, has_feature('ladder_budget')),
+      // Pro-Werte kommen bei Nicht-Pro gar nicht erst an. Eingeloggte schicken ihr Token mit, sonst anon.
+      const call = t => fetch(`${BASE}/rpc/ladder_data`, { method: 'POST', headers: { 'apikey': KEY, 'Authorization': 'Bearer ' + t, 'Content-Type': 'application/json' }, body: '{}' });
+      const tok = await authToken();
+      let r = await call(tok || KEY);
+      if (!r.ok && tok) { staleSession = true; r = await call(KEY); }
+      data = r.ok ? await r.json() : null;
+      // Rueckfall: ladder-data.json enthaelt NUR die freien Teile (leiter-auswertung.mjs --free).
+      if (!data || !Object.keys(data.rarities || {}).length) {
+        const f = await fetch('ladder-data.json', { cache: 'no-store' });
+        if (!f.ok) throw new Error(f.status);
+        data = await f.json(); data.pro = false;
+      }
+      data.min = Object.values(data.rarities)[0]?.min ?? 100;
       document.getElementById('league-sel').innerHTML = (data.rarities.limited || Object.values(data.rarities)[0]).leagues.map(l => `<option value="${l.key}">${esc(l.name)}</option>`).join('');
       document.getElementById('asof').textContent = '// as of ' + data.asOf;
       const q = new URLSearchParams(location.search);

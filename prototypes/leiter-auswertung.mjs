@@ -1,5 +1,8 @@
 // Auswertung der Vollerhebung (leiter-erhebung.mjs): Chance je Leiter-Stufe nach Teamkosten, je Liga.
-//   railway run -s "Updater Limited" node prototypes/leiter-auswertung.mjs [--json] [> docs/....md]
+//   railway run -s "Updater Limited" node prototypes/leiter-auswertung.mjs [--json|--free|--db] [> docs/....md]
+//   --json  alles als JSON (enthaelt Pro-Werte, NIE oeffentlich ablegen)
+//   --free  nur die freien Teile als JSON (ohne steps[].median und bands[].n/cells), darf oeffentlich liegen
+//   --db    schreibt je Seltenheit eine Zeile in public.ladder_stats (Seite liest ueber RPC ladder_data, Pro-Gate im Server)
 // Rechnet je Seltenheit getrennt: Limited (daten/leiter/) und Rare (daten/leiter-rare/), sofern Daten da sind.
 // Die Leiter nimmt Limited und Rare (auch gemischt), Super Rare nicht. Gemischte Teams kann der Proxy nicht abbilden.
 // Genauigkeit:
@@ -65,5 +68,17 @@ aus.push(`# ${cfg.name}`, ``, `Elfen gelesen: ${gesamt.toLocaleString('de-DE')}.
   `Lesart: Anteil der Teams einer Preisklasse, die das Ziel ohne Ersatzbank erreicht haetten. Klein dahinter der 95-%-Bereich. Unter ${MIN} Teams keine Angabe (·). Kosten = heutige Preise der 5 Karten. Nur reine ${cfg.name}-Teams (die Leiter erlaubt Limited und Rare gemischt).`, ``, ...teil);
 Object.assign(JR, { read: gesamt, used: gesamt - raus, floor: floorElfen, subbed: mitBank, bands: B.slice(0, -1).map((v, i) => [v, B[i + 1] === Infinity ? null : B[i + 1]]) });
 }
-if (JSONAUS) { J.asOf = new Date().toISOString().slice(0, 10); J.min = MIN; console.log(JSON.stringify(J)); }
+const FREI = process.argv.includes('--free'), DB = process.argv.includes('--db'), heute = new Date().toISOString().slice(0, 10);
+for (const r of Object.values(J.rarities)) r.min = MIN;
+if (DB) {
+  for (const [rarity, data] of Object.entries(J.rarities)) {
+    const w = await fetch(`${U}/rest/v1/ladder_stats?on_conflict=rarity`, { method: 'POST', headers: { apikey: K, Authorization: `Bearer ${K}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify({ rarity, data, as_of: heute, updated_at: new Date().toISOString() }) });
+    if (!w.ok) throw new Error(`ladder_stats ${rarity}: HTTP ${w.status} ${await w.text()}`);
+    console.log(`ladder_stats ${rarity}: ${data.leagues.length} Ligen, ${data.used} Teams geschrieben`);
+  }
+} else if (FREI) {
+  for (const r of Object.values(J.rarities)) r.leagues = r.leagues.map(l => ({ ...l, steps: l.steps.map(({ median, ...x }) => x), bands: l.bands.map(b => ({ from: b.from, to: b.to })) }));
+  console.log(JSON.stringify({ pro: false, asOf: heute, rarities: J.rarities }));
+} else if (JSONAUS) { J.asOf = heute; J.min = MIN; J.pro = true; console.log(JSON.stringify(J)); }
 else console.log(aus.join('\n'));
