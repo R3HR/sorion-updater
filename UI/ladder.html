@@ -391,13 +391,10 @@
       const tok = await authToken();
       let r = await call(tok || KEY);
       if (!r.ok && tok) { staleSession = true; r = await call(KEY); }
-      data = r.ok ? await r.json() : null;
-      // Rueckfall: ladder-data.json enthaelt NUR die freien Teile (leiter-auswertung.mjs --free).
-      if (!data || !Object.keys(data.rarities || {}).length) {
-        const f = await fetch('ladder-data.json', { cache: 'no-store' });
-        if (!f.ok) throw new Error(f.status);
-        data = await f.json(); data.pro = false;
-      }
+      // Kein Rueckfall auf eine Datei: nur die RPC wendet das Pro-Gate an. Lieber leer als ungeprueft.
+      if (!r.ok) throw new Error(r.status);
+      data = await r.json();
+      if (!Object.keys(data.rarities || {}).length) throw new Error('leer');
       data.min = Object.values(data.rarities)[0]?.min ?? 100;
       document.getElementById('league-sel').innerHTML = (data.rarities.limited || Object.values(data.rarities)[0]).leagues.map(l => `<option value="${l.key}">${esc(l.name)}</option>`).join('');
       document.getElementById('asof').textContent = '// as of ' + data.asOf;
