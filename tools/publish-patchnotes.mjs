@@ -20,6 +20,10 @@
 // Mit Bild unter dem Text (auch bei --edit wieder angeben, sonst faellt es weg):
 //   ... publish-patchnotes.mjs <datei>.md --image docs/reddit/<bild>.png
 //
+// Alle anpingen (Zeile "@everyone" UEBER der Box; im Embed selbst pingt eine Erwaehnung nicht).
+// Nur wenn Jonas es fuer genau diesen Post will (erstmals 22.12.2026, Ladder-Post):
+//   ... publish-patchnotes.mjs <datei>.md --everyone
+//
 // KANAL-HINWEIS: Der Webhook postet in den Update-Kanal. Fuer Rueckmeldungen
 // hat der Server einen eigenen Kanal — Texte deshalb auf **#feedback**
 // verweisen lassen, nicht auf "hier antworten" (Ansage Jonas 04.09.).
@@ -51,6 +55,11 @@ const payload = {
     timestamp: new Date().toISOString(),
   }],
 };
+
+if (process.argv.includes('--everyone')) {
+  payload.content = '@everyone';
+  payload.allowed_mentions = { parse: ['everyone'] };
+}
 
 // Bild als Anhang, im Embed ueber attachment:// eingebunden
 const imgAt = process.argv.indexOf('--image');
