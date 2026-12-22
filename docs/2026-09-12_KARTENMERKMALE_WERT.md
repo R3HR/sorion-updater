@@ -210,7 +210,7 @@ Das widersprach Abschnitt 1 ("KEIN Preiseffekt"). Die Nachpruefung zeigt: **Absc
 ### Neue Methode
 
 Nur Verkaeufe der **letzten 24 Stunden**: Dort entspricht der heutige Kartenzustand fast genau dem,
-was der Kaeufer bekommen hat. 1.000 Karten mit frischen Verkaeufen (`tools/2026-09-13_xp-frische-verkaeufe.mjs`),
+was der Kaeufer bekommen hat. 1.000 Karten mit frischen Verkaeufen (`tools/analysen/2026-09-13_xp-frische-verkaeufe.mjs`),
 3.819 Verkaeufe, davon 516 Classic mit Saisonjahr. Paare derselben Karte, gleiche Verkaufsart,
 **ohne** Preisgleichstaende, ohne Nummer 1 und ohne Spezialedition. Steigung je Level mit
 Bootstrap-Konfidenzintervall.

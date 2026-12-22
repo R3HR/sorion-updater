@@ -2,12 +2,12 @@
 // SORION — Reproduktion des v3.3-Backtests (bedingter SELL_CAP), 25.08.2026
 //
 // Läuft KOMPLETT OFFLINE auf den Rohdaten des Faktoren-Datenlaufs:
-//   tools/analysis-out/2026-08-25_factor-data.json  (tools/2026-08-25_factor-data.mjs)
+//   tools/analysen/analysis-out/2026-08-25_factor-data.json  (tools/analysen/2026-08-25_factor-data.mjs)
 // Kein API-Call, kein DB-Zugriff. Walk-Forward ohne Leakage: jeder Verkauf wird
 // ausschließlich aus den ÄLTEREN Verkäufen vorhergesagt; v3.2 und v3.3 laufen
 // über exakt dieselben Ziele.
 //
-// Aufruf:  node tools/2026-08-25_fmv-v33-backtest.mjs
+// Aufruf:  node tools/analysen/2026-08-25_fmv-v33-backtest.mjs
 // Bekannte Grenze (wie tools/fmv-backtest.mjs): der Floor ist der HEUTIGE —
 // die Rangfolge trägt, Absolutwerte für alte Ziele sind unscharf. Die frische
 // Scheibe (Ziele ≤7 Tage) ist deshalb separat ausgewiesen.

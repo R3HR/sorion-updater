@@ -15,8 +15,8 @@
 // sie nicht, die Migration lief erst am 07.09.) und legt ihn ab, damit spaetere
 // Laeufe offline gehen koennen.
 //
-//   railway run --service "Updater Limited" node tools/2026-09-07_zweitmarkt-filter.mjs
-//   node tools/2026-09-07_zweitmarkt-filter.mjs --offline   (nutzt den Datensatz erneut)
+//   railway run --service "Updater Limited" node tools/analysen/2026-09-07_zweitmarkt-filter.mjs
+//   node tools/analysen/2026-09-07_zweitmarkt-filter.mjs --offline   (nutzt den Datensatz erneut)
 // ═══════════════════════════════════════════════════════════════════════════
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';

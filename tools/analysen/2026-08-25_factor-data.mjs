@@ -9,9 +9,9 @@
 //      Grundgesamtheiten,
 //   d) fmv_accuracy seit 20.08. (v3.2-Aera ab 23.08. 13:00 UTC).
 //
-// Schreibt NICHTS in die Datenbank. Ausgabe: tools/analysis-out/*.json|ndjson
+// Schreibt NICHTS in die Datenbank. Ausgabe: tools/analysen/analysis-out/*.json|ndjson
 //
-// AUFRUF:   railway run node tools/2026-08-25_factor-data.mjs
+// AUFRUF:   railway run node tools/analysen/2026-08-25_factor-data.mjs
 // Optionen: --with-key   Sorare-API-Key nutzen (schneller, ABER belastet die
 //                        geteilten 200 req/min — nur im freien Fenster
 //                        05-15 / 21 UTC laufen lassen!)
@@ -285,7 +285,7 @@ async function main() {
 
   await dumpAccuracy();
   console.log(`[${new Date().toISOString()}] Fertig in ${((Date.now() - t0) / 60000).toFixed(1)} min, ${apiCalls} Sorare-Calls.`);
-  console.log(`Ausgaben in tools/analysis-out/ — bitte im Chat Bescheid geben.`);
+  console.log(`Ausgaben in tools/analysen/analysis-out/ — bitte im Chat Bescheid geben.`);
 }
 
 main().catch(e => { console.error('Fehlgeschlagen:', e); process.exit(1); });

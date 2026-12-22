@@ -1,7 +1,7 @@
 // Marktweite Messung: Welcher Anteil der "Sales" ist Sorare selbst, und wie
 // weit liegt der Zweitmarkt (Manager-zu-Manager) darunter?  (05.09.2026)
 //
-//   railway run --service "Updater Limited" node tools/2026-09-05_deal-type-share.mjs
+//   railway run --service "Updater Limited" node tools/analysen/2026-09-05_deal-type-share.mjs
 //
 // Quelle: Sorare tokenPrices(first:20) je Spieler/Rarity/Eligibility mit
 // deal { __typename }. Stichprobe: die liquidesten Spieler je Segment aus

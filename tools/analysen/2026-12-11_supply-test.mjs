@@ -1,8 +1,8 @@
-// Prueft lib/supply.mjs ohne DB und ohne API. Aufruf: node tools/2026-12-11_supply-test.mjs
+// Prueft lib/supply.mjs ohne DB und ohne API. Aufruf: node tools/analysen/2026-12-11_supply-test.mjs
 // Referenz: Lamine Yamals cardSupply vom 11.12.2026 und die Zahlen, die SorareTerminal
 // am 10.12. fuer ihn veroeffentlicht hat (Rare Classic 281, Super Rare Classic 29).
 import assert from 'node:assert/strict';
-import { supplyFor, parseShare, currentSeasonStartYear } from '../lib/supply.mjs';
+import { supplyFor, parseShare, currentSeasonStartYear } from '../../lib/supply.mjs';
 
 const s = (startYear, limited, rare, superRare, unique) => ({ season: { startYear }, limited, rare, superRare, unique });
 const DEC_2026 = new Date('2026-12-11T12:00:00Z');

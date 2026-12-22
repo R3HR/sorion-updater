@@ -1,6 +1,6 @@
 // Hilft Knappheit dem FMV?  (IDEA-006 Punkt 1b, 06.09.2026)
 //
-//   railway run --service "Updater Limited" node tools/2026-09-06_supply-vs-accuracy.mjs
+//   railway run --service "Updater Limited" node tools/analysen/2026-09-06_supply-vs-accuracy.mjs
 //
 // FRAGE: Schaetzt unser FMV bei knappen Karten systematisch anders als bei haeufigen?
 // Wenn ja, ist der Kartenbestand ein Kandidat fuer die Formel (Entscheidung Jonas).

@@ -1223,7 +1223,7 @@ echten Klicks auf 7D, 30D, 1Y.
 - **Symptom:** Market Cap Classic Limited 3,68 Mio EUR, SorareTerminal nennt 9,60 Mio. Die Supply-Summen von In-Season und Classic Limited waren fast gleich (5,41 gegen 5,38 Mio Karten).
 - **Ursache 1:** In `fetchData` ist `inSeason` der String `'true'` oder `'false'` (er wird in den GraphQL-Text eingesetzt). In der Supply-Rechnung stand `supply = inSeason ? ... : ...`, beide Strings sind wahr. Jede Classic-Zeile bekam den Bestand der aktuellen Saison. Yamal Classic Limited: 590 statt 2.319.
 - **Ursache 2:** In-Season war die neueste Saison des SPIELERS. Bei Spielern ohne aktuelle Karten (letzte Saison 2017 bis 2025) landeten alte Karten in In-Season, rund 2,6 Mio Limited.
-- **Fix:** `lib/supply.mjs` mit `supplyFor(cardSupply, scarcity, eligibility)`. In-Season = neueste Saison, wenn sie nicht aelter als die laufende ist (`currentSeasonStartYear`, Wechsel im Juli, Kalenderjahr-Ligen bleiben korrekt), Classic = alle uebrigen. Test `tools/2026-12-11_supply-test.mjs` mit echten Yamal-Zahlen (Rare Classic 281, SR Classic 29, deckungsgleich mit SorareTerminal).
+- **Fix:** `lib/supply.mjs` mit `supplyFor(cardSupply, scarcity, eligibility)`. In-Season = neueste Saison, wenn sie nicht aelter als die laufende ist (`currentSeasonStartYear`, Wechsel im Juli, Kalenderjahr-Ligen bleiben korrekt), Classic = alle uebrigen. Test `tools/analysen/2026-12-11_supply-test.mjs` mit echten Yamal-Zahlen (Rare Classic 281, SR Classic 29, deckungsgleich mit SorareTerminal).
 - **Lektion:** Eine Variable, die fuer einen Query-String gebaut wird, nie als Boolean weiterverwenden. Und eine Summe pruefen, bevor man sie anzeigt: Classic (fuenf Saisons) kann nicht so gross sein wie In-Season (eine).
 
 ## BUG-067 - Super Rare In-Season seit September nie gerechnet: IN_SEASON_SHARE mit Komma (11.12.) - BEHOBEN, deployed 11.12. (e587045)
@@ -1260,7 +1260,7 @@ echten Klicks auf 7D, 30D, 1Y.
   Verkaufsniveaus liegt. Verkaufsniveau = das HOEHERE aus unserem Verkaufswert und dem Schnitt der letzten 10 Verkaeufe.
   **Abweichung vom Vorschlag** (dort nur unser Verkaufswert): der ist bei duenner Basis oft veraltet, die Regel haette auch
   gute Angebote verworfen.
-- **Walk-Forward (50.624 Manager-Verkaeufe, `tools/2026-12-12_fantasiepreis-backtest.mjs`), ab 20.11., 874 Faelle mit Angebot
+- **Walk-Forward (50.624 Manager-Verkaeufe, `tools/analysen/2026-12-12_fantasiepreis-backtest.mjs`), ab 20.11., 874 Faelle mit Angebot
   ueber 2x Wert, Median / P90 / Anteil ueber 100 % Fehler:** v3.9 31,3 / 175 / 14,8 · **v3.10 31,5 / 115 / 11,0** · nur gegen
   unseren Wert 38,6 / 93 / 9,6. Alle 21.239 Faelle: Median 21,1 unveraendert, grobe Fehler 7,4 auf 7,2 %.
   Einschraenkung: Bezugsgroesse nach Ansicht beider Zeitraeume gewaehlt, kein reiner Blindtest.

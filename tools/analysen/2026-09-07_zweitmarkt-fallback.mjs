@@ -11,7 +11,7 @@
 // aeltere echte Marktpreise statt fremder Verkaufsarten.
 //
 // Offline, keine API-Aufrufe. Nutzt den Datensatz vom 07.09.
-//   node tools/2026-09-07_zweitmarkt-fallback.mjs
+//   node tools/analysen/2026-09-07_zweitmarkt-fallback.mjs
 // ═══════════════════════════════════════════════════════════════════════════
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

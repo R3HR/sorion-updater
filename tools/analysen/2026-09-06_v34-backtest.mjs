@@ -12,10 +12,10 @@
 // hinterherhinkt. Waehrend die Gesamtmessung negativen Bias zeigt (zu hoch).
 //
 // METHODE: exakt dieselbe Zielmenge wie der v3.3-Backtest und der avg5-Vergleich
-// (tools/analysis-out/2026-08-25_factor-data.json, 800 geschichtete Spieler,
+// (tools/analysen/analysis-out/2026-08-25_factor-data.json, 800 geschichtete Spieler,
 // Walk-Forward ueber jeden Verkauf). Komplett offline, keine API-Aufrufe.
 //
-//   node tools/2026-09-06_v34-backtest.mjs
+//   node tools/analysen/2026-09-06_v34-backtest.mjs
 //
 // AUSGABE: docs/2026-09-06_V34_BACKTEST.md. **Kein Deploy ohne Jonas.**
 // ═══════════════════════════════════════════════════════════════════════════

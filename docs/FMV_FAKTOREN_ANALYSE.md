@@ -2,7 +2,7 @@
 
 > **INTERN — enthält Formel-Zutaten.** Öffentlich nur Genauigkeits-Zahlen (accuracy.html), nie Zutaten.
 > Auftrag: Erklären SO5-Score (L5/L10/L40), Einsatzquote, Liga und Club die realen VERKAUFSPREISE über FMV v3.2 hinaus? Robuste Effekte → backtest-geprüfte v3.3-Terme.
-> Skripte: `tools/2026-08-25_factor-data.mjs` (Datenlauf, nur lesend) · `tools/2026-08-25_fmv-v33-backtest.mjs` (offline reproduzierbar). Rohdaten: `tools/analysis-out/` (nicht committen, ~80 MB).
+> Skripte: `tools/analysen/2026-08-25_factor-data.mjs` (Datenlauf, nur lesend) · `tools/analysen/2026-08-25_fmv-v33-backtest.mjs` (offline reproduzierbar). Rohdaten: `tools/analysis-out/` (nicht committen, ~80 MB).
 
 ## Executive Summary
 
@@ -36,7 +36,7 @@ thinOrStale = (Sales im Decay-Fenster < 3) ODER (jüngster Sale älter als halfL
 FMV = thinOrStale ? min(salesValue, floor × 1,50) : salesValue
 ```
 
-Datei: `tools/2026-08-25_fmv-v33-proposal.mjs` (kompletter Ersatz für `lib/fmv.mjs`). Schutz gegen BUG-010-Absurditäten bleibt: Bei dünner/alter Basis rechnet v3.3 exakt wie v3.2.
+Datei: `tools/analysen/2026-08-25_fmv-v33-proposal.mjs` (kompletter Ersatz für `lib/fmv.mjs`). Schutz gegen BUG-010-Absurditäten bleibt: Bei dünner/alter Basis rechnet v3.3 exakt wie v3.2.
 
 **Walk-Forward 11.917 Ziele / 774 Karten (v3.2 → v3.3):**
 
@@ -61,6 +61,6 @@ Datei: `tools/2026-08-25_fmv-v33-proposal.mjs` (kompletter Ersatz für `lib/fmv.
 ## Deploy-Checkliste (macht Jonas, nicht der Bot)
 
 1. `migrations/2026-08-25_fmv_v33_change_guard.sql`: Cut-Datum auf den echten Deploy-Tag setzen, im SQL-Editor „ohne RLS" ausführen.
-2. `tools/2026-08-25_fmv-v33-proposal.mjs` → nach `lib/fmv.mjs` kopieren, pushen (Railway deployt).
+2. `tools/analysen/2026-08-25_fmv-v33-proposal.mjs` → nach `lib/fmv.mjs` kopieren, pushen (Railway deployt).
 3. Erwartung kommunizierbar: Werte liquider Karten steigen einmalig (kein Marktereignis); 7d-Chip bleibt ~7 Tage leer.
 4. Ab Deploy: `accuracy-briefing.mjs`-CUT auf den neuen Zeitpunkt ziehen; nach ~5–7 Tagen `accuracy_benchmark(7)` prüfen (Bias < 2 € und avg10-Vergleich).

@@ -11,7 +11,7 @@
 // ueber 130 %. Roh beigemischt heben sie den FMV also kraeftig an.
 //
 // Gemessen wird IMMER gegen Manager-Verkaeufe: nur die sind echte Marktpreise.
-//   node tools/2026-09-11_fallback-backtest.mjs
+//   node tools/analysen/2026-09-11_fallback-backtest.mjs
 // ═══════════════════════════════════════════════════════════════════════════
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

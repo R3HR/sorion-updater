@@ -2,3 +2,5 @@ node_modules/
 _archive/
 .env
 .env.*
+# Rohdaten-Dumps der Auswertungen (bis 80 MB)
+tools/**/*.ndjson

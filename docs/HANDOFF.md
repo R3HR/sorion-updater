@@ -302,7 +302,7 @@ bewusst noch aus. Erste Nacht auf Micro = Belastungsprobe, Cron-Historie am 26.0
 `TokenOffer` (Manager zu Manager = der eigentliche Zweitmarkt). Wir warfen den Typ
 bisher weg und bewerteten alles gleich.
 
-**Messung (180 liquideste Spieler, 3.598 Sales, tools/2026-09-05_deal-type-share.mjs):**
+**Messung (180 liquideste Spieler, 3.598 Sales, tools/analysen/2026-09-05_deal-type-share.mjs):**
 
 | Segment | Sorare selbst | Manager→Manager | Zweitmarkt vs Sofortkauf | vs Auktion |
 |---|---|---|---|---|
@@ -339,6 +339,13 @@ Super Rare Faktor 2,7 (22,1 % vs 60 %). Details und Konsequenzen in WETTBEWERB.m
 
 **Market Cap koennen wir NICHT sauber rechnen:** nur 16.624 von 126.360 card_prices-Zeilen
 haben `available_supply` (13 %). Waere ein eigenes Vorhaben (Supply flaechendeckend erfassen).
+
+## 🧭 Thresholds-Seite: nur Footer (21.12.2026, Entscheidung Jonas)
+
+`thresholds.html` ist die SEO-Seite aus der Technik-Basis vom 16.10. (statisches HTML fuer Google/Bing/KI-Crawler,
+naechtlich von `tools/build-static.mjs` neu erzeugt, Essence-Schwellen als Median). Fuer Besucher doppelt sie die
+Leaderboards. Deshalb seit `bcbc563` NICHT mehr in der Kopfzeile (`site-header.js` NAV), sondern als Link
+"Reward Thresholds" im Footer von `index.html` und `profile.html`; bleibt in der Sitemap. Nicht wieder in die Nav nehmen.
 
 ## 🔗 Linkvorschau beim Teilen (03.12.2026, Wunsch Jonas: "wie Sowin")
 
@@ -470,7 +477,7 @@ gegen deren 9,60 Mio. Ursache sind zwei Fehler, keine Methodenfrage.
    stammen aus 2017 bis 2025. Neu: `lib/supply.mjs` (`supplyFor`), In-Season nur, wenn die
    neueste Saison nicht aelter als die laufende ist (`currentSeasonStartYear`, Wechsel im Juli).
    Gegenprobe Yamal: Rare Classic 281, Super Rare Classic 29, Limited In-Season 592, deckt sich
-   mit SorareTerminal. Test: `node tools/2026-12-11_supply-test.mjs`.
+   mit SorareTerminal. Test: `node tools/analysen/2026-12-11_supply-test.mjs`.
 2. **BUG-067, Super Rare In-Season seit September eingefroren.** Der Dienst "Updater SR" existiert
    inzwischen (BUG-041 war also nur halb die Ursache), aber dort steht `IN_SEASON_SHARE=0,8` mit
    KOMMA. `parseFloat('0,8')` = 0, jede Batch: "in-season 0 / classic 200". 21.572 Zeilen nie
@@ -701,7 +708,7 @@ fallen damit weg.**
   halbierten sich im Median und trafen schlechter (±32,9 → ±44,2 %).
 
 **Messung** (`docs/2026-09-07_ZWEITMARKT_FILTER.md` und `_FALLBACK.md`, 7.029 Walk-Forward-Ziele,
-frischer Datensatz `tools/analysis-out/2026-09-07_deal-type-data.json`, Ziel ist immer ein
+frischer Datensatz `tools/analysen/analysis-out/2026-09-07_deal-type-data.json`, Ziel ist immer ein
 Manager-Verkauf, Gegencheck mit der fertigen Bibliothek):
 
 | Segment | v3.4 | v3.5 | Bias | ohne Wert |
@@ -771,7 +778,7 @@ Der Backtest sagt eine Verbesserung voraus; nur die Live-Messung beweist sie.
 ## 🎯 LANGFRISTZIEL FMV (festgelegt von Jonas, 26.08.): den Last-5-Schnitt schlagen
 
 Sorare Inside nutzt den ungewichteten Durchschnitt der letzten 5 Verkaeufe. Vergleich
-auf 11.917 identischen Walk-Forward-Zielen (tools/2026-08-26_avg5-vergleich.mjs):
+auf 11.917 identischen Walk-Forward-Zielen (tools/analysen/2026-08-26_avg5-vergleich.mjs):
 v3.3 ist praktisch gleichauf (gesamt ±23,9 vs ±23,7), gewinnt Rare (±24,1 vs ±25,1)
 und Classic, verliert Limited/in_season knapp (±24,5 vs ±23,5). Unsere strukturellen
 Vorteile: Bias ±2 % statt −4…−7 %, Ausreisser-Trimmen, Abdeckung ohne frische Sales.
@@ -798,10 +805,10 @@ liefert erwartungsgemaess leer bis ~02.09. (leer statt falsch). **Nachkontrolle
 
 Auftrag aus `Sorion_FMV_Faktoren_Analyst.json` abgearbeitet (Checkpoints 1–3 mit Jonas durchlaufen). Vollbericht **[FMV_FAKTOREN_ANALYSE.md](FMV_FAKTOREN_ANALYSE.md)** (INTERN — Formel-Zutaten!). Kurzfassung:
 
-- **Datenlauf:** 800 Karten geschichtet (limited+rare), 11.917 Walk-Forward-Ziele aus Sorare-Verkaufssequenzen + fmv_accuracy-v3.2-Ära (n=19.226). Skript `tools/2026-08-25_factor-data.mjs` (nur lesend, anonym — kein Key-Verbrauch). Rohdaten in `tools/analysis-out/` (~80 MB, NICHT committen).
+- **Datenlauf:** 800 Karten geschichtet (limited+rare), 11.917 Walk-Forward-Ziele aus Sorare-Verkaufssequenzen + fmv_accuracy-v3.2-Ära (n=19.226). Skript `tools/analysen/2026-08-25_factor-data.mjs` (nur lesend, anonym — kein Key-Verbrauch). Rohdaten in `tools/analysis-out/` (~80 MB, NICHT committen).
 - **Hauptbefund:** v3.2 unterschaetzt Karten mit FMV <2 € um +23…+75 % (live gemessen); Ursache ist der IMMER aktive SELL_CAP 1,50 — gedeckelte Vorhersagen Bias +35…+71 pp, ungedeckelte ~0. **Score-Niveau, Einsatzquote, Liga und Club erklaeren nach Preisniveau-Kontrolle NICHTS Robustes** (waren Preis-Proxys; Details und p-Werte im Bericht). J1-Ausreisser (+221 % am 24.08.) = Update-Latenz beim Saison-Regimesprung, kein Formelfehler — FMV holte binnen 24 h auf.
-- **v3.3-Vorschlag (Backtest-belegt):** Cap nur noch bei duenner ODER alter Sales-Basis (<3 Sales im Fenster oder juengster Sale aelter als halfLife). Walk-Forward 11.917 Ziele: Median 33,3→23,9 %, Bias +22,2→+1,7 %, ±20 % 34→44 %; je Rarity limited i.s. 33,3→24,5, classic 31,4→22,4, rare 35,7→24,1. Duenne Schichten bleiben per Design EXAKT v3.2 (BUG-010-Schutz unangetastet). Reproduzierbar offline: `node tools/2026-08-25_fmv-v33-backtest.mjs`.
-- **Deploy (falls Jonas freigibt, Reihenfolge!):** (1) `migrations/2026-08-25_fmv_v33_change_guard.sql` — Cut-Datum auf den echten Deploy-Tag setzen, „ohne RLS" ausfuehren (zwei Schnittkanten: 22.08. + v3.3-Tag). (2) `tools/2026-08-25_fmv-v33-proposal.mjs` nach `lib/fmv.mjs` kopieren, pushen. (3) Werte liquider Karten steigen einmalig — kein Marktereignis; 7d-Chip ~7 Tage leer. (4) CUT in `tools/accuracy-briefing.mjs` nachziehen, nach ~1 Woche `accuracy_benchmark(7)` pruefen (Bias <2 € muss Richtung 0, avg10-Vergleich).
+- **v3.3-Vorschlag (Backtest-belegt):** Cap nur noch bei duenner ODER alter Sales-Basis (<3 Sales im Fenster oder juengster Sale aelter als halfLife). Walk-Forward 11.917 Ziele: Median 33,3→23,9 %, Bias +22,2→+1,7 %, ±20 % 34→44 %; je Rarity limited i.s. 33,3→24,5, classic 31,4→22,4, rare 35,7→24,1. Duenne Schichten bleiben per Design EXAKT v3.2 (BUG-010-Schutz unangetastet). Reproduzierbar offline: `node tools/analysen/2026-08-25_fmv-v33-backtest.mjs`.
+- **Deploy (falls Jonas freigibt, Reihenfolge!):** (1) `migrations/2026-08-25_fmv_v33_change_guard.sql` — Cut-Datum auf den echten Deploy-Tag setzen, „ohne RLS" ausfuehren (zwei Schnittkanten: 22.08. + v3.3-Tag). (2) `tools/analysen/2026-08-25_fmv-v33-proposal.mjs` nach `lib/fmv.mjs` kopieren, pushen. (3) Werte liquider Karten steigen einmalig — kein Marktereignis; 7d-Chip ~7 Tage leer. (4) CUT in `tools/accuracy-briefing.mjs` nachziehen, nach ~1 Woche `accuracy_benchmark(7)` pruefen (Bias <2 € muss Richtung 0, avg10-Vergleich).
 - **Bewusst NICHT umgesetzt:** Liga-/Club-/Score-Terme (kein Effekt), Momentum-Term (auf J1-Einzelereignis gefittet), Form-Faktor L5/L40 (p=0,059, nur ein Datensatz — bei mehr Live-Aera-Daten erneut pruefbar).
 
 **Analyse 11.12.: Essence-Wert aus gecrafteten Nutzerkarten** ([2026-12-11_ESSENCE_WERT.md](2026-12-11_ESSENCE_WERT.md)).
@@ -1356,9 +1363,9 @@ kein Fehler. `analytics_prune` bleibt ohne Zeitzonen-Setting (400-Tage-Loeschung
 - `backfill-player-meta.mjs` — laedt gameplay_tier/player_age/player_nation fuer ALLE Spieler ueber die ~250 Club-Kader (Einmal-Befuellung; die laufende Pflege machen Updater + Kader-Abgleich von selbst — In-Season taeglich, Classic alle 3-4 Tage)
 - `repair-club-leagues.mjs` — vereinheitlicht Liga-Felder von Clubs mit gemischten Zeilen auf den Sorare-Live-Stand (BUG-025-Aufraeumer; nach dem Updater-Fix normalerweise unnoetig)
 - `fmv-backtest.mjs` — Walk-Forward-Backtest der FMV-Formel (Grundlage von v3.2)
-- `2026-08-25_factor-data.mjs` — Datenlauf der FMV-Faktoren-Analyse (nur lesend, anonym; Ausgaben in `tools/analysis-out/`, ~80 MB, nicht committen)
-- `2026-08-25_fmv-v33-backtest.mjs` — offline-Reproduktion des v3.3-Backtests (liest analysis-out, kein API/DB-Zugriff)
-- `2026-08-25_fmv-v33-proposal.mjs` — VORSCHLAG: kompletter Ersatz fuer `lib/fmv.mjs` (bedingter SELL_CAP); Einbau nur durch Jonas nach Checkliste oben
+- `analysen/2026-08-25_factor-data.mjs` — Datenlauf der FMV-Faktoren-Analyse (nur lesend, anonym; Ausgaben in `tools/analysen/analysis-out/`, ~80 MB, nicht committen)
+- `analysen/2026-08-25_fmv-v33-backtest.mjs` — offline-Reproduktion des v3.3-Backtests (liest analysis-out, kein API/DB-Zugriff)
+- `analysen/2026-08-25_fmv-v33-proposal.mjs` — VORSCHLAG: kompletter Ersatz fuer `lib/fmv.mjs` (bedingter SELL_CAP); Einbau nur durch Jonas nach Checkliste oben
 - `2026-10-21_sammlung-kalkulator.mjs`: bewertet eine FREMDE Sammlung vor dem Kauf: Bulk-Filter nach echter Liquiditaet, VK je Segment, EK-Gebot. Aufruf `--manager=<slug> [--rarities=limited,rare,super_rare,unique] [--fenster=30] [--minpreis=1] [--abschlag=0.7]`, CSV in `tools/analysis-out/`. Nur lesend, keine Schreibzugriffe auf Sorare. Befunde im Abschnitt "Sammlung kaufen und weiterverkaufen".
 - `2026-10-21_listen-plan.mjs`: macht aus der Kalkulator-CSV die Arbeitsliste zum Listen, Preisvorschlag je Karte (geduldig und unterboten), Aufteilung in Block "hand" und Block "masse". Laeuft offline auf der CSV, `--csv=<datei> [--grenze=1]`.
 - KEINEN Cron fuer diese Werkzeuge anlegen — Einmal-/Diagnose-Skripte, Dauerlast war die INC-005/006-Falle
@@ -1390,6 +1397,11 @@ Gegenwert von zwei Super Rares. **Das ist der eigentliche Rechtfertigungsgrund f
 Verkaufs-Bot**, nicht die 55 teuren Karten, die man in einer Stunde von Hand listet.
 In beiden Varianten bleiben 40 Karten Bulk, weil sie in 30 Tagen keinen Manager-Verkauf
 hatten (nominal 9 EUR).
+
+**Ordnung seit 22.12.2026:** laufende Werkzeuge direkt in `tools/`, einmalige Auswertungen mit Datum in `tools/analysen/`
+(samt `analysis-out/`). Neue Auswertungen gleich dort anlegen. Drei Einmal-Diagnosen, `_archive/` und die 80 MB Rohdaten-Dumps
+liegen in `C:\craft-log\_attic\2026-12-22\`. **Vorsicht:** `v34-backtest` und `fallback-backtest` ueberschreiben beim Lauf ihren
+Bericht in `docs/`, samt der von Hand ergaenzten Empfehlung. Danach `git checkout` auf den Bericht.
 
 Konzentration: die obersten 10 % der Karten tragen 43 % (Variante A) bzw. 65 % (Variante B)
 des Werts. 15 Karten ab 5 EUR netto machen 181 EUR, also zwei Drittel von Variante A.

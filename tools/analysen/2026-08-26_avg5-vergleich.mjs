@@ -1,13 +1,13 @@
 // ═══════════════════════════════════════════════════════════════════════════
 // Wettbewerbs-Vergleich: "Last-5-Average" (Sorare-Inside-Methode) vs. FMV v3.3
 // (26.08.2026, Frage Jonas) — auf EXAKT denselben Walk-Forward-Zielen wie der
-// v3.3-Backtest (tools/2026-08-25_fmv-v33-backtest.mjs), komplett offline.
+// v3.3-Backtest (tools/analysen/2026-08-25_fmv-v33-backtest.mjs), komplett offline.
 //
 // avg5 = ungewichteter Durchschnitt der (bis zu) 5 juengsten Verkaeufe VOR dem
 // Ziel, ohne Altersgrenze — so rechnet ein simples "Last 5 Avg Sales".
 // Zum Einordnen laeuft avg10 (unsere Tabellen-Spalte "Avg Sales") mit.
 //
-// Aufruf:  node tools/2026-08-26_avg5-vergleich.mjs
+// Aufruf:  node tools/analysen/2026-08-26_avg5-vergleich.mjs
 // ═══════════════════════════════════════════════════════════════════════════
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

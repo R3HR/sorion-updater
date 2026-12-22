@@ -10,7 +10,7 @@
 // GEPRUEFT wird, ob eine Korrektur die SCHAETZUNG verbessert, nicht ob der Effekt
 // existiert (Lehre Spezialedition 12.09.: echt, aber ohne Gewinn im Backtest).
 //
-//   node tools/2026-10-03_trend-backtest.mjs <datensatz.json>
+//   node tools/analysen/2026-10-03_trend-backtest.mjs <datensatz.json>
 // ═══════════════════════════════════════════════════════════════════════════
 import { readFileSync } from 'node:fs';
 const FILE = process.argv[2];

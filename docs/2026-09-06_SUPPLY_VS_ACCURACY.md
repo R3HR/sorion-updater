@@ -63,7 +63,7 @@ Grundlage waere Ueberanpassung an 60 Spieler je Segment.
 **Empfehlung:** Bestand NICHT in die Formel aufnehmen. Stattdessen die Messung in 2 bis 4
 Wochen wiederholen, wenn der Updater `card_prices.supply` flaechendeckend gefuellt hat.
 Dann ueber ALLE Spieler statt 60 je Segment, und mit `deal_type` kombinierbar. Das Werkzeug
-dafuer ist `tools/2026-09-06_supply-vs-accuracy.mjs`.
+dafuer ist `tools/analysen/2026-09-06_supply-vs-accuracy.mjs`.
 
 ### Der groessere Fund: bei liquiden Karten schaetzen wir zu NIEDRIG
 

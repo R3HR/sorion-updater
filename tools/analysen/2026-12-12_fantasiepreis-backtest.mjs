@@ -5,7 +5,7 @@
 // Eingabe: Verzeichnis mit JSON-Auszuegen aus fmv_accuracy, Dateien <scarcity>.<eligibility>.<n>.json, je Karte
 // "sale_at,est_at,sale_price,floor_est,fmv_est,dealtype(O/A/P),avg_sales_est;..." aufsteigend nach sale_at.
 import { readFileSync, readdirSync } from 'node:fs';
-import { calculateFMV, CLASSIC_PROFILE } from '../lib/fmv.mjs';
+import { calculateFMV, CLASSIC_PROFILE } from '../../lib/fmv.mjs';
 const dir=process.argv[2],DEAL={O:'TokenOffer',A:'TokenAuction',P:'TokenPrimaryOffer'},SPLIT=Date.parse('2026-11-20')/1000,T=[];
 for(const f of readdirSync(dir)){const [sc,el]=f.split('.'),raw=readFileSync(`${dir}/${f}`,'utf8');
  for(const r of JSON.parse(raw.slice(raw.indexOf('{'))).rows){
